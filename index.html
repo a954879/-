@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>交換禮物專屬抽籤系統</title>
+  <style>
+    :root {
+      --primary: #c93b3b;
+      --primary-hover: #a82c2c;
+      --accent: #2b6cb0;
+      --line: #06c755;
+      --line-hover: #05b34c;
+      --bg: #f7f4f0;
+      --card: #ffffff;
+      --text: #222222;
+      --muted: #666666;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; }
+    .container { max-width: 660px; width: 100%; background: var(--card); padding: 28px; border-radius: 16px; box-shadow: 0 10px 28px rgba(0,0,0,0.07); }
+    h1 { margin: 0 0 8px; text-align: center; color: var(--primary); font-size: 24px; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+    label { display: block; font-weight: 700; margin: 14px 0 6px; font-size: 14px; }
+    input[type="text"], input[type="tel"], select, textarea {
+      width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; background: #fff;
+    }
+    textarea { height: 260px; resize: vertical; line-height: 1.5; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+    .tab {
+      flex: 1; padding: 10px; border: 2px solid var(--border); background: #f8fafc;
+      border-radius: 8px; cursor: pointer; font-weight: 700; text-align: center; font-size: 14px;
+    }
+    .tab.active { border-color: var(--primary); background: #fff5f5; color: var(--primary); }
+    .hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; line-height: 1.5; }
+    button {
+      padding: 11px 16px; border: none; border-radius: 8px; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary { width: 100%; background: var(--primary); color: #fff; margin-top: 14px; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 6px; }
+    .btn-copy { background: var(--accent); color: #fff; }
+    .btn-line { background: var(--line); color: #fff; }
+    .btn-line:hover { background: var(--line-hover); }
+    .btn-msg { background: #4a5568; color: #fff; }
+    .btn-peek { background: #edf2f7; color: #4a5568; }
+    .btn-danger { background: #fed7d7; color: #9b2c2c; }
+
+    /* 群組共用網址區塊 */
+    .group-box {
+      background: #f0fff4; border: 1.5px solid #9ae6b4; border-radius: 12px;
+      padding: 16px; margin-bottom: 18px;
+    }
+    .group-box-title { font-weight: 800; color: #22543d; font-size: 15px; margin-bottom: 6px; }
+    .group-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+    /* 個人卡片 */
+    .link-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+      margin-bottom: 10px; background: #fafafa; transition: 0.2s;
+    }
+    .link-card.sent { background: #f1f5f9; border-color: #cbd5e1; opacity: 0.85; }
+    .link-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .person-info { display: flex; align-items: center; gap: 8px; }
+    .person-name { font-weight: 800; font-size: 16px; }
+    .pin-badge {
+      background: #edf2f7; color: #2d3748; padding: 2px 8px; border-radius: 6px;
+      font-size: 13px; font-family: monospace; font-weight: 700;
+    }
+    .sent-badge {
+      background: #c6f6d5; color: #22543d; padding: 2px 8px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .secret-reveal {
+      margin-top: 8px; padding: 6px 10px; background: #fffbeb; border: 1px solid #f6e05e;
+      border-radius: 6px; font-size: 14px; font-weight: 700; color: #744210;
+    }
+
+    /* 參與者揭曉卡片 */
+    .envelope {
+      text-align: center; padding: 28px 20px; background: #fff8f8;
+      border: 2px dashed var(--primary); border-radius: 14px; margin: 16px 0;
+    }
+    .receiver-tag { display: inline-block; background: #fed7d7; color: #9b2c2c; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
+    .result-box {
+      font-size: 28px; font-weight: 900; color: var(--primary); margin: 20px 0;
+      min-height: 44px; letter-spacing: 0.5px;
+    }
+    .pin-form { max-width: 300px; margin: 16px auto 0; text-align: left; }
+    .footer-link { text-align: center; margin-top: 24px; font-size: 13px; }
+    .footer-link a { color: var(--muted); text-decoration: underline; cursor: pointer; }
+    .hidden { display: none; }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #1a202c; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ==================== 視圖 1：主辦人建立連結 ==================== -->
+    <div id="hostView">
+      <h1>交換禮物抽籤產生器</h1>
+      <div class="subtitle">免資料庫・支援群組共用網址與 LINE 一鍵分享</div>
+
+      <div id="setupPanel">
+        <label>活動標題</label>
+        <input type="text" id="eventTitle" value="聖誕交換禮物" />
+
+        <label>抽籤模式</label>
+        <div class="tabs">
+          <div class="tab active" data-mode="santa" onclick="switchMode('santa')">模式 A：人抽人（防抽到自己）</div>
+          <div class="tab" data-mode="pool" onclick="switchMode('pool')">模式 B：抽禮物編號 / 獎項</div>
+        </div>
+        <div class="hint" id="modeHint">
+          系統會建立單一閉環配對，確保每個人不會抽到自己，且只會被抽到一次。
+        </div>
+
+        <label>參與者名單（共 13 人，每行一人）</label>
+        <textarea id="namesInput">阿祥
+蛋頭
+小S
+老ㄇ
+很如
+嚕米
+阿國
+LUN
+湟
+奶哥
+佳穎
+土
+邱子</textarea>
+
+        <div id="giftsField" class="hidden">
+          <label>禮物編號 / 獎項清單（選填，每行一個）</label>
+          <textarea id="giftsInput" style="height:120px;" placeholder="留空則自動產生「1號禮物」～「13號禮物」"></textarea>
+        </div>
+
+        <button class="btn-primary" onclick="generateLinks()">洗牌並產生抽籤連結</button>
+      </div>
+
+      <!-- 產生後的發送面板 -->
+      <div id="linksPanel" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <strong id="generatedHeader" style="font-size:16px;"></strong>
+          <button class="btn-sm btn-danger" onclick="clearHostData()">重新設定</button>
+        </div>
+
+        <!-- 省事方案：單一網址直接丟群組 -->
+        <div class="group-box">
+          <div class="group-box-title">省事發法：直接把「同一個網址」丟進 LINE 群組</div>
+          <div class="hint" style="margin:0;">
+            所有人點開同一個網址，選擇自己名字並輸入下方對應的 <strong>4 碼提取碼</strong> 即可查看（資料以各自提取碼獨立加密，沒密碼解不開別人的）。
+          </div>
+          <div class="group-actions">
+            <button class="btn-sm btn-line" onclick="shareGroupToLine()">LINE 分享群組網址</button>
+            <button class="btn-sm btn-copy" onclick="copyGroupUrl()">複製群組共用網址</button>
+            <button class="btn-sm btn-msg" onclick="copyAllPinsList()">複製「名單＋提取碼」清單</button>
+          </div>
+        </div>
+
+        <div class="hint" style="margin-bottom:10px;">
+          若不想用提取碼，也可直接點下方各別的 <strong>LINE 分享</strong> 傳送免密碼直開連結（點擊後會自動標記已發送）：
+        </div>
+        <div id="linksContainer"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 視圖 2：個人免密碼直開連結 (#r=) ==================== -->
+    <div id="participantView" class="hidden">
+      <h1 id="pEventTitle">交換禮物抽籤</h1>
+      <div class="subtitle" id="pModeSub">專屬加密籤筒</div>
+
+      <div class="envelope">
+        <div class="receiver-tag" id="pUserName">Hi，參與者</div>
+        <p style="font-size:14px; color:#555; margin:14px 0 6px;">確認周遭沒人偷看後，點擊按鈕揭曉：</p>
+        <div class="result-box" id="pResultBox">？？？</div>
+        <button class="btn-primary" id="revealBtn" onclick="revealDirectSecret()">點擊揭曉我的抽籤結果</button>
+      </div>
+
+      <div class="footer-link">
+        <a onclick="goHostMode()">我是主辦人，我要建立新的抽籤活動</a>
+      </div>
+    </div>
+
+    <!-- ==================== 視圖 3：群組共用網址 + PIN 驗證 (#g=) ==================== -->
+    <div id="groupParticipantView" class="hidden">
+      <h1 id="gEventTitle">交換禮物抽籤</h1>
+      <div class="subtitle" id="gModeSub">請選擇名字並輸入專屬 4 碼提取碼</div>
+
+      <div class="envelope">
+        <div class="pin-form">
+          <label style="margin-top:0;">1. 選擇你的名字</label>
+          <select id="gUserSelect" onchange="resetGroupResult()"></select>
+
+          <label>2. 輸入主辦人給你的 4 碼提取碼</label>
+          <input type="tel" id="gPinInput" maxlength="4" placeholder="例如：4829" />
+        </div>
+
+        <div class="result-box" id="gResultBox">？？？</div>
+        <button class="btn-primary" onclick="unlockGroupSecret()">驗證並揭曉結果</button>
+      </div>
+
+      <div class="footer-link">
+        <a onclick="goHostMode()">我是主辦人，我要建立新的抽籤活動</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已複製到剪貼簿</div>
+
+  <script>
+    const HOST_STORAGE_KEY = 'gift_url_generator_v3';
+    let currentMode = 'santa';
+    let hostState = null; // { eventTitle, mode, groupUrl, records: [{ name, target, pin, url, sent }] }
+    let activeDirectPayload = null;
+    let activeGroupPayload = null;
+
+    // --- 基礎 Base64URL 編解碼 ---
+    function bytesToBase64Url(bytes) {
+      let binary = '';
+      bytes.forEach(b => binary += String.fromCharCode(b));
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64UrlToBytes(encoded) {
+      let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+      while (base64.length % 4) base64 += '=';
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    }
+
+    function encodePayload(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      const xored = bytes.map((b, i) => b ^ ((0x5A + i) & 0xFF));
+      return bytesToBase64Url(xored);
+    }
+
+    function decodePayload(encoded) {
+      const xored = base64UrlToBytes(encoded);
+      const bytes = xored.map((b, i) => b ^ ((0x5A + i) & 0xFF));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    // --- 使用個人 4 碼 PIN 加密 / 解密 ---
+    function encryptWithPin(targetText, pin) {
+      const plainBytes = new TextEncoder().encode('OK:' + targetText);
+      const keyBytes = new TextEncoder().encode(pin + '_GIFT_2026');
+      const cipherBytes = plainBytes.map((b, i) =>
+        b ^ keyBytes[i % keyBytes.length] ^ ((i * 13 + 7) & 0xFF)
+      );
+      return bytesToBase64Url(cipherBytes);
+    }
+
+    function decryptWithPin(cipherText, pin) {
+      try {
+        const cipherBytes = base64UrlToBytes(cipherText);
+        const keyBytes = new TextEncoder().encode(pin + '_GIFT_2026');
+        const plainBytes = cipherBytes.map((b, i) =>
+          b ^ keyBytes[i % keyBytes.length] ^ ((i * 13 + 7) & 0xFF)
+        );
+        const decoded = new TextDecoder().decode(plainBytes);
+        if (decoded.startsWith('OK:')) {
+          return decoded.slice(3);
+        }
+        return null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function generatePin() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.tab').forEach(el => {
+        el.classList.toggle('active', el.dataset.mode === mode);
+      });
+      document.getElementById('giftsField').classList.toggle('hidden', mode !== 'pool');
+      document.getElementById('modeHint').textContent = mode === 'santa'
+        ? '系統會建立單一閉環配對，確保每個人不會抽到自己，且只會被抽到一次。'
+        : '每位參與者會隨機分配到一個不重複的禮物編號或獎項。';
+    }
+
+    function generateLinks() {
+      const eventTitle = document.getElementById('eventTitle').value.trim() || '聖誕交換禮物';
+      const rawNames = document.getElementById('namesInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const names = [...new Set(rawNames)];
+
+      if (names.length < 2) {
+        alert('請至少輸入 2 位不重複的參與者！');
+        return;
+      }
+
+      let pairings = [];
+      if (currentMode === 'santa') {
+        const shuffled = shuffle(names);
+        const map = new Map();
+        shuffled.forEach((person, idx) => {
+          map.set(person, shuffled[(idx + 1) % shuffled.length]);
+        });
+        pairings = names.map(name => ({ name, target: map.get(name) }));
+      } else {
+        const rawGifts = document.getElementById('giftsInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+        let gifts = [];
+        if (rawGifts.length === 0) {
+          gifts = names.map((_, idx) => `${idx + 1}號禮物`);
+        } else {
+          if (rawGifts.length !== names.length) {
+            alert(`禮物數量（${rawGifts.length} 個）與參與人數（${names.length} 人）不一致！`);
+            return;
+          }
+          gifts = rawGifts;
+        }
+        const shuffledGifts = shuffle(gifts);
+        pairings = names.map((name, idx) => ({ name, target: shuffledGifts[idx] }));
+      }
+
+      const baseUrl = window.location.href.split('#')[0];
+
+      // 1. 建立個人免密碼連結 + PIN
+      const records = pairings.map(p => {
+        const pin = generatePin();
+        const directToken = encodePayload({
+          e: eventTitle,
+          u: p.name,
+          t: p.target,
+          m: currentMode
+        });
+        return {
+          name: p.name,
+          target: p.target,
+          pin,
+          sent: false,
+          url: `${baseUrl}#r=${directToken}`
+        };
+      });
+
+      // 2. 建立群組共用網址（每筆資料用各自 PIN 加密）
+      const groupToken = encodePayload({
+        e: eventTitle,
+        m: currentMode,
+        list: records.map(r => ({
+          u: r.name,
+          c: encryptWithPin(r.target, r.pin)
+        }))
+      });
+
+      hostState = {
+        eventTitle,
+        mode: currentMode,
+        groupUrl: `${baseUrl}#g=${groupToken}`,
+        records
+      };
+
+      saveHostState();
+      renderHostLinks();
+    }
+
+    function saveHostState() {
+      localStorage.setItem(HOST_STORAGE_KEY, JSON.stringify(hostState));
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function renderHostLinks() {
+      const hasData = hostState && hostState.records && hostState.records.length > 0;
+      document.getElementById('setupPanel').classList.toggle('hidden', hasData);
+      document.getElementById('linksPanel').classList.toggle('hidden', !hasData);
+      if (!hasData) return;
+
+      document.getElementById('generatedHeader').textContent =
+        `${hostState.eventTitle}（共 ${hostState.records.length} 人）`;
+
+      const container = document.getElementById('linksContainer');
+      container.innerHTML = hostState.records.map((item, idx) => `
+        <div class="link-card ${item.sent ? 'sent' : ''}">
+          <div class="link-header">
+            <div class="person-info">
+              <span class="person-name">${escapeHtml(item.name)}</span>
+              <span class="pin-badge">提取碼: ${item.pin}</span>
+              ${item.sent ? `<span class="sent-badge" onclick="toggleSent(${idx})" title="點擊取消標記">已發送 ✓</span>` : ''}
+            </div>
+            <div class="actions">
+              <button class="btn-sm btn-line" onclick="shareLine(${idx})">LINE 分享</button>
+              <button class="btn-sm btn-copy" onclick="copyInvite(${idx})">複製訊息</button>
+              <button class="btn-sm btn-peek" onclick="togglePeek(${idx})">偷看</button>
+            </div>
+          </div>
+          <div class="secret-reveal hidden" id="peek-${idx}">
+            結果：${hostState.mode === 'santa' ? '送禮對象為' : '抽中'}「${escapeHtml(item.target)}」
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // --- 分享與複製操作 ---
+    function markSent(idx) {
+      hostState.records[idx].sent = true;
+      saveHostState();
+      renderHostLinks();
+    }
+
+    function toggleSent(idx) {
+      hostState.records[idx].sent = !hostState.records[idx].sent;
+      saveHostState();
+      renderHostLinks();
+    }
+
+    function shareLine(idx) {
+      const item = hostState.records[idx];
+      const text = `Hi ${item.name}！這是「${hostState.eventTitle}」的專屬抽籤連結，點開即可查看結果（請勿轉傳）：\n${item.url}`;
+      markSent(idx);
+      window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function copyInvite(idx) {
+      const item = hostState.records[idx];
+      const text = `Hi ${item.name}！這是「${hostState.eventTitle}」的專屬抽籤連結，點開即可查看結果（請勿轉傳）：\n${item.url}`;
+      markSent(idx);
+      copyText(text, `已複製「${item.name}」的專屬訊息`);
+    }
+
+    function shareGroupToLine() {
+      const text = `「${hostState.eventTitle}」抽籤網址來囉！請點開網址選擇自己的名字，並輸入我私訊給你的 4 碼提取碼：\n${hostState.groupUrl}`;
+      window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function copyGroupUrl() {
+      const text = `「${hostState.eventTitle}」抽籤網址來囉！請點開網址選擇自己的名字，並輸入你的 4 碼提取碼：\n${hostState.groupUrl}`;
+      copyText(text, '已複製群組共用抽籤網址');
+    }
+
+    function copyAllPinsList() {
+      const lines = hostState.records.map(r => `${r.name}：${r.pin}`).join('\n');
+      const text = `【${hostState.eventTitle} - 個人提取碼清單】\n請對照自己的提取碼開啟網址：\n${lines}\n\n抽籤網址：${hostState.groupUrl}`;
+      copyText(text, '已複製「名單＋提取碼」總表');
+    }
+
+    function copyText(text, msg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(msg);
+      }
+    }
+
+    function togglePeek(idx) {
+      const el = document.getElementById(`peek-${idx}`);
+      if (el.classList.contains('hidden')) {
+        if (!confirm(`確定要偷看「${hostState.records[idx].name}」的抽籤結果嗎？`)) return;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function clearHostData() {
+      if (!confirm('確定要清空目前資料並重新設定嗎？')) return;
+      localStorage.removeItem(HOST_STORAGE_KEY);
+      hostState = null;
+      renderHostLinks();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    // --- 視圖 2：個人直開揭曉 ---
+    function revealDirectSecret() {
+      if (!activeDirectPayload) return;
+      const btn = document.getElementById('revealBtn');
+      const box = document.getElementById('pResultBox');
+      btn.disabled = true;
+
+      let step = 0;
+      const timer = setInterval(() => {
+        step++;
+        box.textContent = step % 2 === 0 ? '解密中...' : '開啟籤詩...';
+        if (step >= 6) {
+          clearInterval(timer);
+          const prefix = activeDirectPayload.m === 'santa' ? '送給：' : '抽中：';
+          box.textContent = `${prefix}${activeDirectPayload.t}`;
+          btn.textContent = '已揭曉（建議截圖保存）';
+        }
+      }, 80);
+    }
+
+    // --- 視圖 3：群組網址 + PIN 驗證揭曉 ---
+    function resetGroupResult() {
+      document.getElementById('gPinInput').value = '';
+      document.getElementById('gResultBox').textContent = '？？？';
+    }
+
+    function unlockGroupSecret() {
+      if (!activeGroupPayload) return;
+      const idx = document.getElementById('gUserSelect').value;
+      const pin = document.getElementById('gPinInput').value.trim();
+      const box = document.getElementById('gResultBox');
+
+      if (!/^\d{4}$/.test(pin)) {
+        alert('請輸入 4 位數字提取碼！');
+        return;
+      }
+
+      const entry = activeGroupPayload.list[idx];
+      const target = decryptWithPin(entry.c, pin);
+
+      if (!target) {
+        box.textContent = '提取碼錯誤';
+        alert('提取碼不正確，請確認是否選錯名字或輸入錯誤！');
+        return;
+      }
+
+      const prefix = activeGroupPayload.m === 'santa' ? '送給：' : '抽中：';
+      box.textContent = `${prefix}${target}`;
+    }
+
+    function goHostMode() {
+      history.replaceState(null, '', window.location.href.split('#')[0]);
+      routeView();
+    }
+
+    function routeView() {
+      const hash = window.location.hash;
+      document.getElementById('hostView').classList.add('hidden');
+      document.getElementById('participantView').classList.add('hidden');
+      document.getElementById('groupParticipantView').classList.add('hidden');
+
+      if (hash && hash.startsWith('#r=')) {
+        try {
+          activeDirectPayload = decodePayload(hash.slice(3));
+          document.getElementById('participantView').classList.remove('hidden');
+          document.getElementById('pEventTitle').textContent = activeDirectPayload.e || '聖誕交換禮物';
+          document.getElementById('pUserName').textContent = `Hi，${activeDirectPayload.u}`;
+          document.getElementById('pModeSub').textContent = activeDirectPayload.m === 'santa'
+            ? '人抽人秘密配對（已排除自己）'
+            : '專屬禮物編號抽籤';
+          document.getElementById('pResultBox').textContent = '？？？';
+          const btn = document.getElementById('revealBtn');
+          btn.disabled = false;
+          btn.textContent = '點擊揭曉我的抽籤結果';
+          return;
+        } catch (err) {
+          alert('專屬連結無效，請向主辦人重新索取。');
+        }
+      }
+
+      if (hash && hash.startsWith('#g=')) {
+        try {
+          activeGroupPayload = decodePayload(hash.slice(3));
+          document.getElementById('groupParticipantView').classList.remove('hidden');
+          document.getElementById('gEventTitle').textContent = activeGroupPayload.e || '聖誕交換禮物';
+          const select = document.getElementById('gUserSelect');
+          select.innerHTML = activeGroupPayload.list.map((item, idx) =>
+            `<option value="${idx}">${escapeHtml(item.u)}</option>`
+          ).join('');
+          resetGroupResult();
+          return;
+        } catch (err) {
+          alert('群組抽籤連結無效，請向主辦人重新索取。');
+        }
+      }
+
+      // 主辦人視圖
+      document.getElementById('hostView').classList.remove('hidden');
+      const saved = localStorage.getItem(HOST_STORAGE_KEY);
+      if (saved) {
+        hostState = JSON.parse(saved);
+        renderHostLinks();
+      }
+    }
+
+    window.addEventListener('hashchange', routeView);
+    routeView();
+  </script>
+</body>
+</html>
