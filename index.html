@@ -142,10 +142,42 @@
     }
     .rank-item.active-turn { border: 2px solid var(--primary); background: #fff5f5; }
     .rank-item.picked { opacity: 0.65; background: #f1f5f9; }
+    .rank-item.champ-row { border: 1.5px solid #ecc94b; background: #fffdf2; }
+    .rank-item.loser-row { border: 1.5px solid #feb2b2; background: #fff5f5; }
     .rank-badge {
       display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
       border-radius: 50%; background: var(--primary); color: #fff; font-weight: 800; font-size: 13px; margin-right: 8px;
     }
+    .rank-badge.gold { background: #d69e2e; }
+    .rank-badge.silver { background: #718096; }
+    .rank-badge.loser { background: #9b2c2c; }
+
+    /* 喝酒懲罰決策區 */
+    .penalty-box {
+      background: #fffbeb; border: 1.5px solid #f6e05e; color: #744210;
+      padding: 14px; border-radius: 12px; font-size: 14px; line-height: 1.6;
+    }
+    .recusal-tag {
+      display: inline-block; background: #fed7d7; color: #9b2c2c; font-size: 12px; font-weight: 800;
+      padding: 3px 8px; border-radius: 6px; margin-top: 6px;
+    }
+    .cup-btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .cup-btn {
+      flex: 1; min-width: 56px; padding: 10px 6px; border-radius: 8px;
+      border: 1.5px solid #d69e2e; background: #fff; color: #975a16; font-size: 15px; font-weight: 800;
+    }
+    .cup-btn:hover:not(:disabled) { background: #fefcbf; }
+    .cup-result-banner {
+      margin-top: 10px; padding: 12px; background: #fff5f5; border: 1.5px solid #fc8181;
+      border-radius: 10px; color: #9b2c2c; font-size: 15px; font-weight: 800;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    details.indiv-details { margin-top: 12px; }
+    details.indiv-details summary {
+      cursor: pointer; font-weight: 700; font-size: 13px; color: var(--accent);
+      padding: 6px 0; user-select: none;
+    }
+
     .room-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     @media (max-width: 540px) { .room-grid { grid-template-columns: 1fr; } }
     .room-card {
@@ -157,8 +189,7 @@
     .badge-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
     .tag-suite { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: #ebf8ff; color: #2b6cb0; }
     .tag-shared { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: #edf2f7; color: #4a5568; }
-    .tag-bed-ok { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: #fefcbf; color: #975a16; }
-    .tag-bed-no { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: #fed7d7; color: #9b2c2c; }
+    .tag-cap { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: #fefcbf; color: #975a16; }
     .couple-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
     .couple-row select { flex: 1; padding: 8px; font-size: 14px; }
     .room-edit-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
@@ -400,7 +431,7 @@ LUN
         <label>2. 4 對情侶配對（已預設：阿祥＆嚕米、很如＆老ㄇ、蛋頭＆小S、佳穎＆奶哥）</label>
         <div id="couplesEditor"></div>
 
-        <label>3. 房型與加床上限設定</label>
+        <label>3. 房型與人數上限設定（預設：5 間房各限 2 人、和室限 3 人）</label>
         <div id="roomsEditor"></div>
 
         <button class="btn-sm btn-copy" style="width:100%; margin-top:8px;" onclick="saveAdminSettings()">儲存情侶與房型設定</button>
@@ -444,20 +475,36 @@ LUN
 
       <!-- 3B. 開票與選房階段 -->
       <div id="revealedPhaseBox" class="hidden">
+        <!-- 個人排名與喝酒懲罰區（13 人個人評分） -->
+        <div class="card-box" id="drinkPenaltyCard">
+          <div class="section-title">
+            <span>🍺 個人禮物評分＆喝酒懲罰（13 人獨立排名）</span>
+          </div>
+          <div class="hint">
+            冠軍與苦主依<strong>「個人平均星等」</strong>獨立排名；冠軍可決定苦主喝 <strong>1～5 杯</strong>。若個人第 1 名與最後一名為情侶，則自動迴避，改由<strong>個人第 2 名</strong>決定！
+          </div>
+          <div id="drinkPenaltyPanel" class="penalty-box"></div>
+          <details class="indiv-details">
+            <summary>查看完整 13 人個人星等排行榜 ▾</summary>
+            <div id="individualRankingContainer" style="margin-top:8px;"></div>
+          </details>
+        </div>
+
+        <!-- 9 組選房順位表 -->
         <div class="card-box">
           <div class="section-title">
-            <span>🏆 選房總排名（情侶採兩人平均星等）</span>
+            <span>🏆 選房總排名（9 組：情侶採兩人平均星等）</span>
           </div>
           <div class="hint">
             同分時依序比較「5 星獲得率」與「系統同分抽籤序」。輪到你的單位時，請在下方點擊空房入住！
           </div>
           <div id="rankingListContainer"></div>
-          <div id="loserNotice" class="warning-banner" style="margin-top:12px; margin-bottom:0;"></div>
         </div>
 
+        <!-- 6 間房間即時選擇看板 -->
         <div class="card-box">
           <div class="section-title">
-            <span>🏠 民宿房型即時選位看板（5 雙人房 ＋ 1 和室）</span>
+            <span>🏠 民宿房型即時選位看板（5 間雙人房各限 2 人 ＋ 和室限 3 人）</span>
           </div>
           <div class="hint" id="currentTurnBanner" style="font-weight:700; color:var(--primary);"></div>
           <div class="room-grid" id="roomBoardContainer"></div>
@@ -481,6 +528,7 @@ LUN
     };
 
     const HOST_NAME = "邱子";
+    const ROOMS_SCHEMA_VERSION = 2;
 
     const DEFAULT_MEMBERS = [
       "阿祥", "蛋頭", "小S", "老ㄇ", "很如", "嚕米",
@@ -497,12 +545,12 @@ LUN
     ];
 
     const DEFAULT_ROOMS = [
-      { id: "201", name: "201 - 2F海景天空套房", bath: "套房（房內衛浴）", isSuite: true, type: "double", baseCap: 2, maxCap: 2 },
-      { id: "202", name: "202 - 2F山海景觀房", bath: "雅房（2F共用衛浴）", isSuite: false, type: "double", baseCap: 2, maxCap: 2 },
-      { id: "203", name: "203 - 2F山頂雲彩房", bath: "雅房（2F共用衛浴）", isSuite: false, type: "double", baseCap: 2, maxCap: 2 },
-      { id: "101", name: "101 - 1F漁村海灣套房", bath: "套房（房內衛浴）", isSuite: true, type: "double", baseCap: 2, maxCap: 2 },
-      { id: "102", name: "102 - 1F花園景觀房", bath: "雅房（1F共用衛浴）", isSuite: false, type: "double", baseCap: 2, maxCap: 2 },
-      { id: "tatami", name: "和室空間", bath: "和室（共用衛浴）", isSuite: false, type: "tatami", baseCap: 0, maxCap: 3,  }
+      { id: "201", name: "201 - 2F海景天空套房", bath: "套房（房內衛浴）", isSuite: true, type: "double", baseCap: 2, maxCap: 2, extraNote: "上限 2 人" },
+      { id: "202", name: "202 - 2F山海景觀房", bath: "雅房（2F共用衛浴）", isSuite: false, type: "double", baseCap: 2, maxCap: 2, extraNote: "上限 2 人" },
+      { id: "203", name: "203 - 2F山頂雲彩房", bath: "雅房（2F共用衛浴）", isSuite: false, type: "double", baseCap: 2, maxCap: 2, extraNote: "上限 2 人" },
+      { id: "101", name: "101 - 1F漁村海灣套房", bath: "套房（房內衛浴）", isSuite: true, type: "double", baseCap: 2, maxCap: 2, extraNote: "上限 2 人" },
+      { id: "102", name: "102 - 1F花園景觀房", bath: "雅房（1F共用衛浴）", isSuite: false, type: "double", baseCap: 2, maxCap: 2, extraNote: "上限 2 人" },
+      { id: "tatami", name: "和室空間", bath: "和室（共用衛浴）", isSuite: false, type: "tatami", baseCap: 3, maxCap: 3, extraNote: "上限 3 人" }
     ];
 
     // --- 純 JS SHA-256（同時相容 https:// 與本機 file://） ---
@@ -574,7 +622,6 @@ LUN
     function goHostLogin() {
       switchMainTab('vote');
       if (isAdminVerified()) return;
-      // 若目前鎖定為其他人，先引導切換
       if (getVerifiedVoter() && getVerifiedVoter() !== HOST_NAME) {
         if (!confirm(`目前手機已鎖定為「${getVerifiedVoter()}」，要解除鎖定並切換為邱子驗證嗎？`)) return;
         clearLocalIdentity();
@@ -878,7 +925,7 @@ LUN
     }
 
     // =========================================================================
-    // 功能二：Firebase 即時禮物評分＆選房系統（僅限邱子進入主辦人設定）
+    // 功能二：Firebase 即時禮物評分＆選房系統（含個人排名＋冠軍裁定 1~5 杯＋情侶迴避）
     // =========================================================================
     const VERIFIED_USER_KEY = 'xmas2026_verified_voter';
     const VERIFIED_PIN_KEY = 'xmas2026_verified_pin';
@@ -895,7 +942,8 @@ LUN
       pins: {},
       votes: {},
       roomPicks: {},
-      tieSeeds: {}
+      tieSeeds: {},
+      drinkPenalty: null
     };
     let draftRatings = {};
 
@@ -947,8 +995,8 @@ LUN
       return hasValidPair ? rawCouples : DEFAULT_COUPLES.map(p => [...p]);
     }
 
-    function normalizeRooms(rawRooms) {
-      if (!Array.isArray(rawRooms) || rawRooms.length !== 6) {
+    function normalizeRooms(rawRooms, roomsVersion) {
+      if (roomsVersion !== ROOMS_SCHEMA_VERSION || !Array.isArray(rawRooms) || rawRooms.length !== 6) {
         return DEFAULT_ROOMS.map(r => ({ ...r }));
       }
       return rawRooms.map((item, idx) => {
@@ -1001,11 +1049,12 @@ LUN
             phase: val.phase || 'voting',
             adminHash: typeof val.adminHash === 'string' ? val.adminHash : '',
             couples: normalizeCouples(val.couples),
-            rooms: normalizeRooms(val.rooms),
+            rooms: normalizeRooms(val.rooms, val.roomsVersion),
             pins: val.pins || {},
             votes: val.votes || {},
             roomPicks: val.roomPicks || {},
-            tieSeeds: val.tieSeeds || {}
+            tieSeeds: val.tieSeeds || {},
+            drinkPenalty: val.drinkPenalty || null
           };
 
           const verifiedUser = getVerifiedVoter();
@@ -1013,7 +1062,6 @@ LUN
             loadDraftFromExistingVote(verifiedUser);
           }
 
-          // 若正在停留在邱子驗證框，即時更新為首次設定或密碼輸入狀態
           if (document.getElementById('currentVoterSelect').value === HOST_NAME && !verifiedUser) {
             renderHostVerifyFormState();
           }
@@ -1114,7 +1162,7 @@ LUN
 
       const newHash = hashHostPassword(p1);
       db.ref('xmas2026_room_game/adminHash').transaction((current) => {
-        if (current) return; // 已被設定，拒絕覆蓋
+        if (current) return;
         return newHash;
       }, (err, committed) => {
         if (err) return showDbError(err);
@@ -1290,9 +1338,9 @@ LUN
             <input type="text" id="room_bath_${i}" value="${escapeHtml(room.bath)}" placeholder="衛浴類型" style="flex:1.5;" />
           </div>
           <div style="display:flex; gap:8px; align-items:center; font-size:13px;">
-            <span>上限人數：</span>
+            <span>人數上限：</span>
             <input type="number" id="room_max_${i}" value="${room.maxCap}" min="2" max="6" style="width:70px; padding:6px;" />
-            <input type="text" id="room_note_${i}" value="${escapeHtml(room.extraNote)}" placeholder="加床備註" style="flex:1; padding:6px;" />
+            <input type="text" id="room_note_${i}" value="${escapeHtml(room.extraNote)}" placeholder="人數／備註" style="flex:1; padding:6px;" />
           </div>
         </div>
       `).join('');
@@ -1325,11 +1373,11 @@ LUN
           name: document.getElementById(`room_name_${i}`).value.trim() || oldRoom.name,
           bath: document.getElementById(`room_bath_${i}`).value.trim() || oldRoom.bath,
           maxCap,
-          extraNote: document.getElementById(`room_note_${i}`).value.trim() || oldRoom.extraNote
+          extraNote: document.getElementById(`room_note_${i}`).value.trim() || `上限 ${maxCap} 人`
         };
       });
 
-      db.ref('xmas2026_room_game').update({ couples, rooms })
+      db.ref('xmas2026_room_game').update({ couples, rooms, roomsVersion: ROOMS_SCHEMA_VERSION })
         .then(() => showToast('已儲存情侶與房型設定！'))
         .catch(showDbError);
     }
@@ -1366,14 +1414,14 @@ LUN
       }
       const tieSeeds = {};
       DEFAULT_MEMBERS.forEach(m => { tieSeeds[m] = Math.random(); });
-      db.ref('xmas2026_room_game').update({ phase: 'revealed', tieSeeds })
-        .then(() => showToast('已公佈排名，開放選房！'))
+      db.ref('xmas2026_room_game').update({ phase: 'revealed', tieSeeds, drinkPenalty: null })
+        .then(() => showToast('已公佈排名，開放決定懲罰杯數與選房！'))
         .catch(showDbError);
     }
 
     function reopenVoting() {
       if (!requireAdmin()) return;
-      db.ref('xmas2026_room_game').update({ phase: 'voting' })
+      db.ref('xmas2026_room_game').update({ phase: 'voting', drinkPenalty: null })
         .then(() => showToast('已切回秘密投票階段'))
         .catch(showDbError);
     }
@@ -1388,12 +1436,13 @@ LUN
 
     function resetEntireGame() {
       if (!requireAdmin()) return;
-      if (!confirm('確定要清空所有人的投票與選房紀錄重新開始嗎？（主辦人密碼與驗證碼會保留）')) return;
+      if (!confirm('確定要清空所有人的投票、喝酒懲罰與選房紀錄重新開始嗎？（主辦人密碼與驗證碼會保留）')) return;
       db.ref('xmas2026_room_game').update({
         phase: 'voting',
         votes: null,
         roomPicks: null,
-        tieSeeds: null
+        tieSeeds: null,
+        drinkPenalty: null
       }).then(() => {
         draftRatings = {};
         showToast('已重置全部投票與選房資料');
@@ -1427,6 +1476,24 @@ LUN
         s.fiveRate = s.voteCount > 0 ? s.fiveStars / s.voteCount : 0;
       });
 
+      // 13 人個人排行榜（由高到低：平均星等 -> 五星率 -> 同分亂數種子）
+      const sortedIndividualsDesc = Object.values(stats).sort((a, b) => {
+        if (Math.abs(b.avg - a.avg) > 1e-6) return b.avg - a.avg;
+        if (Math.abs(b.fiveRate - a.fiveRate) > 1e-6) return b.fiveRate - a.fiveRate;
+        return (seeds[b.name] || 0) - (seeds[a.name] || 0);
+      });
+
+      const champion = sortedIndividualsDesc[0];
+      const runnerUp = sortedIndividualsDesc[1];
+      const lowestIndividual = sortedIndividualsDesc[sortedIndividualsDesc.length - 1];
+
+      // 情侶迴避判斷：個人第 1 名與最後一名若為情侶，改由個人第 2 名決定杯數
+      const isCoupleRecusal = Boolean(
+        champion && lowestIndividual && getPartnerOf(champion.name) === lowestIndividual.name
+      );
+      const penaltyDecider = isCoupleRecusal ? runnerUp : champion;
+
+      // 9 組選房單位排行榜（情侶採兩人平均星等，單身採個人星等）
       const units = [];
       const pairedMembers = new Set();
 
@@ -1472,12 +1539,61 @@ LUN
         return y.seed - x.seed;
       });
 
-      const sortedIndividuals = Object.values(stats).sort((a, b) => {
-        if (Math.abs(a.avg - b.avg) > 1e-6) return a.avg - b.avg;
-        return (seeds[a.name] || 0) - (seeds[b.name] || 0);
-      });
+      return {
+        units,
+        stats,
+        sortedIndividualsDesc,
+        champion,
+        runnerUp,
+        lowestIndividual,
+        isCoupleRecusal,
+        penaltyDecider
+      };
+    }
 
-      return { units, stats, lowestIndividual: sortedIndividuals[0] };
+    function decideDrinkCups(cups) {
+      if (!firebaseReady) return;
+      const cupNum = Number(cups);
+      if (!Number.isInteger(cupNum) || cupNum < 1 || cupNum > 5) {
+        return alert('懲罰杯數只能選擇 1～5 杯（不可超過 5 杯）！');
+      }
+
+      const verifiedUser = getVerifiedVoter();
+      if (!verifiedUser) return alert('請先在最上方完成身分驗證！');
+
+      const { lowestIndividual, penaltyDecider, isCoupleRecusal } = computeStandings();
+      if (!penaltyDecider || !lowestIndividual) return;
+
+      if (verifiedUser !== penaltyDecider.name) {
+        return alert(
+          isCoupleRecusal
+            ? `個人第 1 名與苦主為情侶已迴避，此懲罰僅能由個人第 2 名「${penaltyDecider.name}」決定！`
+            : `此懲罰僅能由個人冠軍「${penaltyDecider.name}」決定！`
+        );
+      }
+
+      if (!confirm(`確定裁定苦主「${lowestIndividual.name}」罰喝 ${cupNum} 杯嗎？`)) return;
+
+      db.ref('xmas2026_room_game/drinkPenalty').set({
+        cups: cupNum,
+        decidedBy: penaltyDecider.name,
+        target: lowestIndividual.name,
+        recused: isCoupleRecusal,
+        updatedAt: Date.now()
+      }).then(() => showToast(`已裁定「${lowestIndividual.name}」罰喝 ${cupNum} 杯！`))
+        .catch(showDbError);
+    }
+
+    function resetDrinkPenalty() {
+      if (!firebaseReady) return;
+      const verifiedUser = getVerifiedVoter();
+      const { penaltyDecider } = computeStandings();
+      const canReset = isAdminVerified() || (verifiedUser && penaltyDecider && verifiedUser === penaltyDecider.name);
+      if (!canReset) return alert('只有裁定者本人或主辦人邱子可以重選杯數！');
+      if (!confirm('確定要重選懲罰杯數嗎？')) return;
+      db.ref('xmas2026_room_game/drinkPenalty').remove()
+        .then(() => showToast('已重設，請重新選擇 1～5 杯'))
+        .catch(showDbError);
     }
 
     function renderIdentitySection() {
@@ -1553,13 +1669,25 @@ LUN
       submitBtn.textContent = alreadyVoted ? '更新我的評分' : '送出我的評分';
     }
 
+    function findSingleDoubleRoomIdx(picks) {
+      let idx = -1;
+      roomGameState.rooms.forEach((r, i) => {
+        const occ = picks[i] || [];
+        if (r.type === 'double' && occ.length > 0 && !getPartnerOf(occ[0])) {
+          idx = i;
+        }
+      });
+      return idx;
+    }
+
     function pickRoom(roomIdx) {
       if (!firebaseReady) return;
       const voter = getVerifiedVoter();
       if (!voter) return alert('請先在最上方完成身分驗證！');
 
       const { units } = computeStandings();
-      const assignedPeople = new Set(Object.values(roomGameState.roomPicks || {}).flat());
+      const currentPicks = roomGameState.roomPicks || {};
+      const assignedPeople = new Set(Object.values(currentPicks).flat());
       const nextUnit = units.find(u => !u.members.every(m => assignedPeople.has(m)));
 
       if (!nextUnit || !nextUnit.members.includes(voter)) {
@@ -1567,7 +1695,6 @@ LUN
       }
 
       const room = roomGameState.rooms[roomIdx];
-      const currentPicks = roomGameState.roomPicks || {};
       const existingOccupants = Array.isArray(currentPicks[roomIdx]) ? [...currentPicks[roomIdx]] : [];
 
       if (nextUnit.type === 'couple') {
@@ -1579,13 +1706,117 @@ LUN
           .catch(showDbError);
       } else {
         if (existingOccupants.length >= room.maxCap) {
-          return alert(`「${room.name}」已達上限（${room.maxCap} 人），請選其他房間！`);
+          return alert(`「${room.name}」已達人數上限（${room.maxCap} 人），請選其他房間！`);
+        }
+        if (room.type === 'double') {
+          const singleDoubleRoomIdx = findSingleDoubleRoomIdx(currentPicks);
+          const isCoupleRoom = existingOccupants.length > 0 && Boolean(getPartnerOf(existingOccupants[0]));
+          if (isCoupleRoom) {
+            return alert('這間雙人房已有情侶入住！');
+          }
+          if (singleDoubleRoomIdx !== -1 && singleDoubleRoomIdx !== roomIdx) {
+            return alert('其餘雙人房保留給 4 對情侶，請選擇已開啟的單身雙人房或和室空間！');
+          }
         }
         const updatedOccupants = [...existingOccupants, voter];
         db.ref(`xmas2026_room_game/roomPicks/${roomIdx}`).set(updatedOccupants)
           .then(() => showToast(`${voter} 已入住「${room.name}」！`))
           .catch(showDbError);
       }
+    }
+
+    function renderDrinkPenaltySection(standings, verifiedUser) {
+      const card = document.getElementById('drinkPenaltyCard');
+      const panel = document.getElementById('drinkPenaltyPanel');
+      const indivContainer = document.getElementById('individualRankingContainer');
+
+      const {
+        sortedIndividualsDesc,
+        champion,
+        runnerUp,
+        lowestIndividual,
+        isCoupleRecusal,
+        penaltyDecider
+      } = standings;
+
+      const hasAnyVotes = sortedIndividualsDesc.some(s => s.voteCount > 0);
+      if (!hasAnyVotes) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+
+      const deciderTitle = isCoupleRecusal ? '個人第 2 名（遞補裁定）' : '個人第 1 名（冠軍）';
+      const recusalHtml = isCoupleRecusal
+        ? `<div class="recusal-tag">⚠️ 迴避觸發：個人第 1 名「${escapeHtml(champion.name)}」與苦主「${escapeHtml(lowestIndividual.name)}」為情侶，已改由個人第 2 名「${escapeHtml(runnerUp.name)}」決定！</div>`
+        : '';
+
+      const dp = roomGameState.drinkPenalty;
+      const hasValidDecision = Boolean(
+        dp && dp.cups >= 1 && dp.cups <= 5 &&
+        dp.target === lowestIndividual.name &&
+        dp.decidedBy === penaltyDecider.name
+      );
+      const isMeDecider = Boolean(verifiedUser && verifiedUser === penaltyDecider.name);
+      const canReset = isMeDecider || isAdminVerified();
+
+      let actionHtml = '';
+      if (hasValidDecision) {
+        actionHtml = `
+          <div class="cup-result-banner">
+            <span>🍻 懲罰裁定：由「${escapeHtml(dp.decidedBy)}」決定，苦主「${escapeHtml(dp.target)}」罰喝 <strong>${dp.cups} 杯</strong>！</span>
+            ${canReset ? `<button class="btn-sm btn-peek" onclick="resetDrinkPenalty()">重選杯數</button>` : ''}
+          </div>
+        `;
+      } else if (isMeDecider) {
+        actionHtml = `
+          <div style="margin-top:10px; font-weight:800; color:var(--primary);">
+            👑 輪到你決定苦主「${escapeHtml(lowestIndividual.name)}」喝幾杯（上限 5 杯）：
+          </div>
+          <div class="cup-btn-group">
+            ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="cup-btn" onclick="decideDrinkCups(${n})">${n} 杯</button>`).join('')}
+          </div>
+        `;
+      } else {
+        actionHtml = `
+          <div style="margin-top:10px; font-size:13px; color:#744210; background:#fff; padding:8px 10px; border-radius:8px; border:1px dashed #ecc94b;">
+            ⏳ 等待${deciderTitle}「<strong>${escapeHtml(penaltyDecider.name)}</strong>」在自己手機上裁定苦主喝幾杯（1～5 杯）...
+          </div>
+        `;
+      }
+
+      panel.innerHTML = `
+        <div>👑 <strong>個人第 1 名（冠軍）：</strong>「${escapeHtml(champion.name)}」（${champion.avg.toFixed(2)} ★）</div>
+        ${isCoupleRecusal ? `<div>🥈 <strong>個人第 2 名（遞補裁定者）：</strong>「${escapeHtml(runnerUp.name)}」（${runnerUp.avg.toFixed(2)} ★）</div>` : ''}
+        <div>🍺 <strong>個人最後一名（喝酒苦主）：</strong>「${escapeHtml(lowestIndividual.name)}」（${lowestIndividual.avg.toFixed(2)} ★）</div>
+        ${recusalHtml}
+        ${actionHtml}
+      `;
+
+      indivContainer.innerHTML = sortedIndividualsDesc.map((s, idx) => {
+        const rank = idx + 1;
+        const isChamp = idx === 0;
+        const isLoser = idx === sortedIndividualsDesc.length - 1;
+        const isDecider = s.name === penaltyDecider.name;
+        const rowClass = isChamp ? 'champ-row' : (isLoser ? 'loser-row' : '');
+        const badgeClass = isChamp ? 'gold' : (idx === 1 ? 'silver' : (isLoser ? 'loser' : ''));
+        let roleTag = '';
+        if (isChamp && isCoupleRecusal) roleTag = ' <span style="font-size:12px; color:#9b2c2c; font-weight:700;">（冠軍・情侶迴避）</span>';
+        else if (isChamp) roleTag = ' <span style="font-size:12px; color:#b7791f; font-weight:700;">（冠軍・裁定杯數）</span>';
+        else if (isDecider) roleTag = ' <span style="font-size:12px; color:#2b6cb0; font-weight:700;">（遞補裁定杯數）</span>';
+        else if (isLoser) roleTag = ' <span style="font-size:12px; color:#c93b3b; font-weight:700;">（喝酒苦主）</span>';
+
+        return `
+          <div class="rank-item ${rowClass}">
+            <div>
+              <span class="rank-badge ${badgeClass}">${rank}</span>
+              <strong>${escapeHtml(s.name)}</strong>${roleTag}
+              <span style="font-size:12px; color:#666; margin-left:4px;">(獲 ${s.voteCount} 人評分・${s.fiveStars} 個五星)</span>
+            </div>
+            <strong style="color:var(--primary); font-size:15px;">${s.avg.toFixed(2)} ★</strong>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderVoteAndRoomUI() {
@@ -1608,7 +1839,13 @@ LUN
         return;
       }
 
-      const { units, lowestIndividual } = computeStandings();
+      const standings = computeStandings();
+      const { units } = standings;
+
+      // 渲染個人排名與喝酒懲罰區塊
+      renderDrinkPenaltySection(standings, verifiedUser);
+
+      // 渲染 9 組選房順位表
       const picks = roomGameState.roomPicks || {};
       const assignedPeople = new Set(Object.values(picks).flat());
       const nextUnit = units.find(u => !u.members.every(m => assignedPeople.has(m)));
@@ -1633,44 +1870,31 @@ LUN
         `;
       }).join('');
 
-      if (lowestIndividual && lowestIndividual.voteCount > 0) {
-        document.getElementById('loserNotice').classList.remove('hidden');
-        document.getElementById('loserNotice').innerHTML =
-          `🍺 <strong>個人最低星等苦主：</strong>「${escapeHtml(lowestIndividual.name)}」（平均 ${lowestIndividual.avg.toFixed(2)} ★），負責今晚飲料／消夜跑腿或收拾桌面！`;
-      } else {
-        document.getElementById('loserNotice').classList.add('hidden');
-      }
-
       document.getElementById('currentTurnBanner').textContent = nextUnit
         ? `👉 目前輪到第 ${units.indexOf(nextUnit) + 1} 順位「${nextUnit.label}」挑選房間！`
         : '🎉 全部 13 位房間已分配完畢！';
 
-      let singleDoubleRoomIdx = -1;
-      roomGameState.rooms.forEach((r, i) => {
-        const occ = picks[i] || [];
-        if (r.type === 'double' && occ.length > 0 && !getPartnerOf(occ[0])) {
-          singleDoubleRoomIdx = i;
-        }
-      });
+      const singleDoubleRoomIdx = findSingleDoubleRoomIdx(picks);
 
-      const extraBedList = [];
-      let totalExtraBeds = 0;
+      let filledDoubleRooms = 0;
+      let tatamiCount = 0;
+      let tatamiMax = 3;
 
       document.getElementById('roomBoardContainer').innerHTML = roomGameState.rooms.map((room, idx) => {
         const occ = Array.isArray(picks[idx]) ? picks[idx] : [];
         const isCoupleLocked = room.type === 'double' && occ.length > 0 && Boolean(getPartnerOf(occ[0]));
         const isFull = isCoupleLocked || occ.length >= room.maxCap;
 
-        const extraBeds = occ.length > room.baseCap ? (occ.length - room.baseCap) : 0;
-        if (extraBeds > 0) {
-          totalExtraBeds += extraBeds;
-          extraBedList.push(`<strong>${escapeHtml(room.name)}</strong>：+${extraBeds} 張單人床（共 ${occ.length} 人）`);
+        if (room.type === 'double' && isFull) filledDoubleRooms += 1;
+        if (room.type === 'tatami') {
+          tatamiCount = occ.length;
+          tatamiMax = room.maxCap;
         }
 
         let canPick = false;
         let disabledLabel = '不可選';
         if (isFull) {
-          disabledLabel = isCoupleLocked ? '已額滿（情侶入住）' : `已額滿（${occ.length}/${room.maxCap}人）`;
+          disabledLabel = isCoupleLocked ? `已額滿（情侶 ${occ.length}/${room.maxCap} 人）` : `已額滿（${occ.length}/${room.maxCap} 人）`;
         } else if (nextUnit) {
           if (nextUnit.type === 'couple') {
             if (room.type === 'double' && occ.length === 0) {
@@ -1693,9 +1917,8 @@ LUN
 
         const isMyTurn = nextUnit && verifiedUser && nextUnit.members.includes(verifiedUser);
         const capText = isCoupleLocked
-          ? '情侶 2 人'
-          : (room.type === 'tatami' ? `和室 ${occ.length}/${room.maxCap}人` : `單身 ${occ.length}/${room.maxCap}人`);
-        const isNoExtra = room.maxCap <= room.baseCap && room.type === 'double';
+          ? `情侶 ${occ.length}/${room.maxCap} 人`
+          : (room.type === 'tatami' ? `和室 ${occ.length}/${room.maxCap} 人` : `雙人房 ${occ.length}/${room.maxCap} 人`);
 
         return `
           <div class="room-card ${isFull ? 'full' : ''} ${canPick ? 'available-pick' : ''}">
@@ -1706,18 +1929,18 @@ LUN
               </div>
               <div class="badge-row">
                 <span class="${room.isSuite ? 'tag-suite' : 'tag-shared'}">${escapeHtml(room.bath)}</span>
-                <span class="${isNoExtra ? 'tag-bed-no' : 'tag-bed-ok'}">${escapeHtml(room.extraNote)}</span>
+                <span class="tag-cap">${escapeHtml(room.extraNote)}</span>
               </div>
               <div style="font-size:14px; color:#2d3748; min-height:24px; margin-bottom:10px;">
                 ${occ.length > 0
-                  ? `入住：<strong>${occ.map(escapeHtml).join('、')}</strong>${extraBeds > 0 ? ` <span style="color:#b7791f; font-size:12px;">(+${extraBeds}床)</span>` : ''}`
+                  ? `入住：<strong>${occ.map(escapeHtml).join('、')}</strong>`
                   : '<span style="color:#a0aec0;">目前空房</span>'}
               </div>
             </div>
             ${canPick
               ? `<button class="btn-sm btn-success" style="width:100%;" ${!isMyTurn ? 'disabled' : ''} onclick="pickRoom(${idx})">
                   ${isMyTurn
-                    ? (occ.length >= room.baseCap && occ.length > 0 ? '選擇入住（需加單人床）' : '選擇入住這間房')
+                    ? (room.type === 'tatami' ? '選擇入住和室' : '選擇入住這間房')
                     : (!verifiedUser ? '請先驗證身分再選房' : `等待 ${escapeHtml(nextUnit.label)} 選擇`)}
                 </button>`
               : `<button class="btn-sm btn-peek" style="width:100%;" disabled>${disabledLabel}</button>`
@@ -1727,11 +1950,10 @@ LUN
       }).join('');
 
       const summaryEl = document.getElementById('extraBedSummary');
-      if (extraBedList.length > 0) {
-        summaryEl.innerHTML = `🛏️ <strong>目前加床需求統計（共需加 ${totalExtraBeds} 張單人床）：</strong><br/>` + extraBedList.join(' ｜ ');
-      } else {
-        summaryEl.innerHTML = `🛏️ <strong>目前加床需求統計：</strong>尚無加床需求（雙人房 2 人以內不需加床；和室每入住 1 人計 1 張單人床）。`;
-      }
+      summaryEl.innerHTML =
+        `🛏️ <strong>房型分配總覽（共 13 人）：</strong><br/>` +
+        `雙人房（限 2 人）：已滿房 <strong>${filledDoubleRooms} / 5</strong> 間　｜　` +
+        `和室空間（限 ${tatamiMax} 人）：已入住 <strong>${tatamiCount} / ${tatamiMax}</strong> 人`;
     }
 
     // =========================================================================
