@@ -35,7 +35,7 @@
     .nav-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 
     label { display: block; font-weight: 700; margin: 12px 0 6px; font-size: 14px; }
-    input[type="text"], input[type="tel"], input[type="number"], select, textarea {
+    input[type="text"], input[type="tel"], input[type="password"], input[type="number"], select, textarea {
       width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; background: #fff;
     }
     textarea { height: 220px; resize: vertical; line-height: 1.5; }
@@ -60,6 +60,14 @@
     .btn-peek { background: #edf2f7; color: #4a5568; }
     .btn-danger { background: #fed7d7; color: #9b2c2c; }
     .btn-success { background: #2f855a; color: #fff; }
+
+    /* 鎖定提示卡 */
+    .lock-card {
+      text-align: center; padding: 32px 20px; background: #f8fafc;
+      border: 1.5px dashed #cbd5e1; border-radius: 14px; margin: 12px 0;
+    }
+    .lock-card h2 { margin: 0 0 8px; font-size: 18px; color: #334155; }
+    .lock-card p { margin: 0 0 16px; font-size: 14px; color: #64748b; line-height: 1.6; }
 
     /* 抽籤連結卡片 */
     .group-box { background: #f0fff4; border: 1.5px solid #9ae6b4; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
@@ -93,11 +101,18 @@
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
       background: #f0fff4; border: 1.5px solid #68d391; color: #22543d; padding: 12px 14px; border-radius: 10px;
     }
+    .verified-banner.host-banner {
+      background: #fffbeb; border-color: #ecc94b; color: #744210;
+    }
+    .host-badge {
+      display: inline-block; background: #d69e2e; color: #fff; font-size: 11px; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle;
+    }
     .pin-verify-box {
       margin-top: 12px; padding: 14px; background: #fffbeb; border: 1.5px solid #f6e05e; border-radius: 10px;
     }
     .pin-input-row { display: flex; gap: 8px; margin-top: 8px; }
-    .pin-input-row input { flex: 1; letter-spacing: 3px; font-weight: 800; text-align: center; font-size: 18px; }
+    .pin-input-row input { flex: 1; letter-spacing: 2px; font-weight: 800; text-align: center; font-size: 16px; }
     .pin-table-grid {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 10px;
     }
@@ -172,23 +187,38 @@
     <div id="drawTabSection">
       <div id="hostView">
         <h1>交換禮物抽籤產生器</h1>
-        <div class="subtitle">免資料庫・支援群組共用網址與 LINE 一鍵分享</div>
+        <div class="subtitle">僅限主辦人「邱子」操作建立與管理連結</div>
 
-        <div id="setupPanel">
-          <label>活動標題</label>
-          <input type="text" id="eventTitle" value="聖誕交換禮物" />
-
-          <label>抽籤模式</label>
-          <div class="tabs">
-            <div class="tab active" data-mode="santa" onclick="switchMode('santa')">模式 A：人抽人（防抽到自己）</div>
-            <div class="tab" data-mode="pool" onclick="switchMode('pool')">模式 B：抽禮物編號 / 獎項</div>
+        <!-- 非主辦人（或尚未驗證邱子密碼）顯示鎖定提示 -->
+        <div id="drawHostLockedBox" class="lock-card">
+          <h2>🔒 主辦人專屬區域</h2>
+          <p>
+            抽籤建立與連結管理僅限主辦人 <strong>邱子</strong> 登入操作。<br/>
+            若你是參與者，請直接點開邱子傳給你的專屬連結，或切換至「⭐ 禮物評分＆選房」。
+          </p>
+          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button class="btn-sm btn-primary" style="width:auto; margin-top:0; padding:10px 16px;" onclick="goHostLogin()">👑 我是邱子，驗證主辦人身分</button>
+            <button class="btn-sm btn-copy" style="padding:10px 16px;" onclick="switchMainTab('vote')">⭐ 前往禮物評分＆選房</button>
           </div>
-          <div class="hint" id="modeHint">
-            系統會建立單一閉環配對，確保每個人不會抽到自己，且只會被抽到一次。
-          </div>
+        </div>
 
-          <label>參與者名單（共 13 人，每行一人）</label>
-          <textarea id="namesInput">阿祥
+        <!-- 通過邱子主辦人驗證後才開放抽籤設定 -->
+        <div id="drawHostUnlockedArea" class="hidden">
+          <div id="setupPanel">
+            <label>活動標題</label>
+            <input type="text" id="eventTitle" value="聖誕交換禮物" />
+
+            <label>抽籤模式</label>
+            <div class="tabs">
+              <div class="tab active" data-mode="santa" onclick="switchMode('santa')">模式 A：人抽人（防抽到自己）</div>
+              <div class="tab" data-mode="pool" onclick="switchMode('pool')">模式 B：抽禮物編號 / 獎項</div>
+            </div>
+            <div class="hint" id="modeHint">
+              系統會建立單一閉環配對，確保每個人不會抽到自己，且只會被抽到一次。
+            </div>
+
+            <label>參與者名單（共 13 人，每行一人）</label>
+            <textarea id="namesInput">阿祥
 蛋頭
 小S
 老ㄇ
@@ -202,36 +232,37 @@ LUN
 土
 邱子</textarea>
 
-          <div id="giftsField" class="hidden">
-            <label>禮物編號 / 獎項清單（選填，每行一個）</label>
-            <textarea id="giftsInput" style="height:120px;" placeholder="留空則自動產生「1號禮物」～「13號禮物」"></textarea>
-          </div>
-
-          <button class="btn-primary" onclick="generateLinks()">洗牌並產生抽籤連結</button>
-        </div>
-
-        <div id="linksPanel" class="hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <strong id="generatedHeader" style="font-size:16px;"></strong>
-            <button class="btn-sm btn-danger" onclick="clearHostData()">重新設定</button>
-          </div>
-
-          <div class="group-box">
-            <div class="group-box-title">省事發法：直接把「同一個網址」丟進 LINE 群組</div>
-            <div class="hint" style="margin:0;">
-              所有人點開同一個網址，選擇自己名字並輸入對應的 <strong>4 碼提取碼</strong> 即可查看。
+            <div id="giftsField" class="hidden">
+              <label>禮物編號 / 獎項清單（選填，每行一個）</label>
+              <textarea id="giftsInput" style="height:120px;" placeholder="留空則自動產生「1號禮物」～「13號禮物」"></textarea>
             </div>
-            <div class="group-actions">
-              <button class="btn-sm btn-line" onclick="shareGroupToLine()">LINE 分享群組網址</button>
-              <button class="btn-sm btn-copy" onclick="copyGroupUrl()">複製群組共用網址</button>
-              <button class="btn-sm btn-msg" onclick="copyAllPinsList()">複製「名單＋提取碼」清單</button>
-            </div>
+
+            <button class="btn-primary" onclick="generateLinks()">洗牌並產生抽籤連結</button>
           </div>
 
-          <div class="hint" style="margin-bottom:10px;">
-            或直接點下方各別的 <strong>LINE 分享</strong> 傳送免密碼直開連結：
+          <div id="linksPanel" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <strong id="generatedHeader" style="font-size:16px;"></strong>
+              <button class="btn-sm btn-danger" onclick="clearHostData()">重新設定</button>
+            </div>
+
+            <div class="group-box">
+              <div class="group-box-title">省事發法：直接把「同一個網址」丟進 LINE 群組</div>
+              <div class="hint" style="margin:0;">
+                所有人點開同一個網址，選擇自己名字並輸入對應的 <strong>4 碼提取碼</strong> 即可查看。
+              </div>
+              <div class="group-actions">
+                <button class="btn-sm btn-line" onclick="shareGroupToLine()">LINE 分享群組網址</button>
+                <button class="btn-sm btn-copy" onclick="copyGroupUrl()">複製群組共用網址</button>
+                <button class="btn-sm btn-msg" onclick="copyAllPinsList()">複製「名單＋提取碼」清單</button>
+              </div>
+            </div>
+
+            <div class="hint" style="margin-bottom:10px;">
+              或直接點下方各別的 <strong>LINE 分享</strong> 傳送免密碼直開連結：
+            </div>
+            <div id="linksContainer"></div>
           </div>
-          <div id="linksContainer"></div>
         </div>
       </div>
 
@@ -245,7 +276,7 @@ LUN
           <div class="result-box" id="pResultBox">？？？</div>
           <button class="btn-primary" id="revealBtn" onclick="revealDirectSecret()">點擊揭曉我的抽籤結果</button>
         </div>
-        <div class="footer-link"><a onclick="goHostMode()">返回首頁（抽籤設定 / 禮物評分選房）</a></div>
+        <div class="footer-link"><a onclick="goVotePage()">前往禮物評分＆選房頁面</a></div>
       </div>
 
       <!-- 群組 PIN 連結 (#g=) -->
@@ -257,12 +288,12 @@ LUN
             <label style="margin-top:0;">1. 選擇你的名字</label>
             <select id="gUserSelect" onchange="resetGroupResult()"></select>
             <label>2. 輸入主辦人給你的 4 碼提取碼</label>
-            <input type="tel" id="gPinInput" maxlength="4" placeholder="例如：4829" />
+            <input type="tel" id="gPinInput" maxlength="4" placeholder="例如：4829" onkeydown="if(event.key==='Enter') unlockGroupSecret()" />
           </div>
           <div class="result-box" id="gResultBox">？？？</div>
           <button class="btn-primary" onclick="unlockGroupSecret()">驗證並揭曉結果</button>
         </div>
-        <div class="footer-link"><a onclick="goHostMode()">返回首頁（抽籤設定 / 禮物評分選房）</a></div>
+        <div class="footer-link"><a onclick="goVotePage()">前往禮物評分＆選房頁面</a></div>
       </div>
     </div>
 
@@ -279,7 +310,9 @@ LUN
       <div class="card-box">
         <div class="section-title">
           <span>你的身分驗證（防選錯人誤投）</span>
-          <button class="btn-sm btn-peek" onclick="toggleAdminPanel()">⚙️ 主辦人設定 / 驗證碼清單</button>
+          <!-- 僅在通過主辦人「邱子」密碼驗證後顯示 -->
+          <button class="btn-sm btn-peek hidden" id="adminToggleBtn" onclick="toggleAdminPanel()">⚙️ 主辦人設定 / 驗證碼清單</button>
+          <span id="hostOnlyTag" style="font-size:12px; color:#94a3b8; font-weight:600;">主辦人後台僅限邱子開啟</span>
         </div>
 
         <div id="unverifiedIdentityBox">
@@ -287,16 +320,51 @@ LUN
             <option value="">-- 請先選擇你的名字 --</option>
           </select>
 
+          <!-- 一般成員（12 人）4 碼驗證碼輸入框 -->
           <div id="pinVerifyBox" class="pin-verify-box hidden">
             <div style="font-size:14px; font-weight:700; color:#744210;" id="pinPromptLabel">
               🔐 請輸入你的 4 碼個人驗證碼：
             </div>
             <div class="pin-input-row">
-              <input type="tel" id="voterPinInput" maxlength="4" placeholder="4位數字" />
+              <input type="tel" id="voterPinInput" maxlength="4" placeholder="4位數字" onkeydown="if(event.key==='Enter') verifyVoterPin()" />
               <button class="btn-sm btn-primary" style="width:auto; margin-top:0; padding:0 18px;" onclick="verifyVoterPin()">驗證並解鎖</button>
             </div>
             <div class="hint" style="margin:6px 0 0;">
-              驗證碼可向主辦人索取（驗證後本機將自動鎖定你的身分，避免誤點別人名字）。
+              驗證碼請向主辦人邱子索取（驗證後本機將自動鎖定你的身分）。
+            </div>
+          </div>
+
+          <!-- 主辦人「邱子」專屬密碼驗證 / 首次設定框 -->
+          <div id="hostVerifyBox" class="pin-verify-box hidden">
+            <div id="hostSyncLoading" class="hint" style="margin:0; font-weight:700;">
+              ⏳ 正在連線雲端確認主辦人狀態，請稍候...
+            </div>
+
+            <!-- 首次啟用：由邱子建立主辦人密碼 -->
+            <div id="hostFirstSetupForm" class="hidden">
+              <div style="font-size:14px; font-weight:800; color:#744210; margin-bottom:6px;">
+                👑 首次啟用：請設定「邱子」專屬主辦人密碼
+              </div>
+              <div class="hint" style="margin-top:0;">
+                密碼會以 SHA-256 雜湊儲存於雲端（網頁原始碼不留明碼），設定後只有輸入此密碼才能以邱子身分投票與調整主辦人設定。
+              </div>
+              <input type="password" id="hostSetupPwd1" placeholder="請設定密碼（至少 4 個字元）" style="margin-bottom:8px;" />
+              <input type="password" id="hostSetupPwd2" placeholder="請再次輸入確認密碼" onkeydown="if(event.key==='Enter') setupHostPassword()" />
+              <button class="btn-primary" style="margin-top:10px;" onclick="setupHostPassword()">設定密碼並解鎖主辦人權限</button>
+            </div>
+
+            <!-- 已設定過密碼：輸入主辦人密碼驗證 -->
+            <div id="hostLoginForm" class="hidden">
+              <div style="font-size:14px; font-weight:800; color:#744210;">
+                👑 邱子主辦人身分驗證
+              </div>
+              <div class="pin-input-row">
+                <input type="password" id="hostLoginPwd" placeholder="請輸入主辦人密碼" onkeydown="if(event.key==='Enter') verifyHostPassword()" />
+                <button class="btn-sm btn-primary" style="width:auto; margin-top:0; padding:0 18px;" onclick="verifyHostPassword()">驗證解鎖</button>
+              </div>
+              <div class="hint" style="margin:6px 0 0;">
+                忘記密碼時，可至 Firebase Console 刪除 <code>xmas2026_room_game/adminHash</code> 後重設。
+              </div>
             </div>
           </div>
         </div>
@@ -310,21 +378,21 @@ LUN
         </div>
       </div>
 
-      <!-- 主辦人後台（預設收合） -->
-      <div id="adminPanel" class="card-box hidden" style="border-color:#cbd5e1; background:#f8fafc;">
+      <!-- 主辦人後台（預設收合，僅邱子通過密碼驗證後才渲染與顯示） -->
+      <div id="adminPanel" class="card-box hidden" style="border-color:#ecc94b; background:#fffdf5;">
         <div class="section-title">
-          <span>⚙️ 主辦人管理後台</span>
+          <span>⚙️ 主辦人管理後台（僅限邱子）</span>
           <button class="btn-sm btn-peek" onclick="toggleAdminPanel()">收合</button>
         </div>
 
-        <label style="margin-top:4px;">1. 13 人投票＆選房專屬驗證碼（防選錯人誤投）</label>
+        <label style="margin-top:4px;">1. 其餘 12 人投票＆選房專屬驗證碼（已自動排除邱子）</label>
         <div class="hint" style="margin-bottom:6px;">
-          每個人需輸入自己的 4 碼驗證碼才能投票與選房，請發給對應的朋友：
+          邱子使用專屬主辦人密碼登入，不列於此清單，避免複製貼上時外洩：
         </div>
         <div id="adminPinGrid" class="pin-table-grid"></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-          <button class="btn-sm btn-copy" style="flex:1;" onclick="copyAllVotePins()">📋 複製 13 人驗證碼清單</button>
-          <button class="btn-sm btn-peek" style="flex:1;" onclick="regenerateVotePins()">🔄 重新產生驗證碼</button>
+          <button class="btn-sm btn-copy" style="flex:1;" onclick="copyAllVotePins()">📋 複製 12 人驗證碼清單</button>
+          <button class="btn-sm btn-peek" style="flex:1;" onclick="regenerateVotePins()">🔄 重新產生 12 人驗證碼</button>
         </div>
 
         <hr style="border:none; border-top:1px solid #e2e8f0; margin:14px 0;" />
@@ -339,7 +407,7 @@ LUN
 
         <hr style="border:none; border-top:1px solid #e2e8f0; margin:16px 0;" />
 
-        <div class="section-title"><span>4. 開票與重置控制</span></div>
+        <div class="section-title"><span>4. 開票、重置與密碼管理</span></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn-sm btn-success" style="flex:1;" onclick="revealAllVotes()">📢 截止投票並公佈排名</button>
           <button class="btn-sm btn-peek" style="flex:1;" onclick="reopenVoting()">🔒 回到投票中（隱藏分數）</button>
@@ -347,6 +415,9 @@ LUN
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
           <button class="btn-sm btn-danger" style="flex:1;" onclick="resetRoomPicksOnly()">清空選房紀錄（重選房間）</button>
           <button class="btn-sm btn-danger" style="flex:1;" onclick="resetEntireGame()">清空全部投票與選房</button>
+        </div>
+        <div style="margin-top:8px;">
+          <button class="btn-sm btn-msg" style="width:100%;" onclick="changeAdminPassword()">🔑 修改邱子主辦人密碼</button>
         </div>
       </div>
 
@@ -409,10 +480,14 @@ LUN
       appId: "1:263929204527:web:f10ae5fe01492a2b689bda"
     };
 
+    const HOST_NAME = "邱子";
+
     const DEFAULT_MEMBERS = [
       "阿祥", "蛋頭", "小S", "老ㄇ", "很如", "嚕米",
       "阿國", "LUN", "湟", "奶哥", "佳穎", "土", "邱子"
     ];
+
+    const NON_HOST_MEMBERS = DEFAULT_MEMBERS.filter(m => m !== HOST_NAME);
 
     const DEFAULT_COUPLES = [
       ["阿祥", "嚕米"],
@@ -430,6 +505,58 @@ LUN
       { id: "tatami", name: "和室空間", bath: "和室（共用衛浴）", isSuite: false, type: "tatami", baseCap: 0, maxCap: 4, extraNote: "最多可 +4 張單人床" }
     ];
 
+    // --- 純 JS SHA-256（同時相容 https:// 與本機 file://） ---
+    function sha256Hex(str) {
+      const bytes = new TextEncoder().encode(str);
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const bitLen = bytes.length * 8;
+      const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+      const padded = new Uint8Array(paddedLen);
+      padded.set(bytes);
+      padded[bytes.length] = 0x80;
+      const view = new DataView(padded.buffer);
+      view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+      view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+      const W = new Uint32Array(64);
+      const rrot = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let i = 0; i < paddedLen; i += 64) {
+        for (let t = 0; t < 16; t++) W[t] = view.getUint32(i + t * 4, false);
+        for (let t = 16; t < 64; t++) {
+          const s0 = rrot(W[t-15], 7) ^ rrot(W[t-15], 18) ^ (W[t-15] >>> 3);
+          const s1 = rrot(W[t-2], 17) ^ rrot(W[t-2], 19) ^ (W[t-2] >>> 10);
+          W[t] = (W[t-16] + s0 + W[t-7] + s1) >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let t = 0; t < 64; t++) {
+          const S1 = rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25);
+          const ch = (e & f) ^ ((~e) & g);
+          const temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+          const S0 = rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+      }
+      return H.map(v => v.toString(16).padStart(8, '0')).join('');
+    }
+
+    function hashHostPassword(pwd) {
+      return sha256Hex('xmas2026_host_qiuzi_salt:' + pwd);
+    }
+
     function switchMainTab(tab, updateHash = true) {
       document.getElementById('navDrawBtn').classList.toggle('active', tab === 'draw');
       document.getElementById('navVoteBtn').classList.toggle('active', tab === 'vote');
@@ -440,7 +567,27 @@ LUN
         const basePath = window.location.pathname + window.location.search;
         history.replaceState(null, '', tab === 'vote' ? basePath + '#vote' : basePath);
       }
-      if (tab === 'vote') initFirebaseIfNeeded();
+      initFirebaseIfNeeded();
+      if (tab === 'draw') renderDrawHostGate();
+    }
+
+    function goHostLogin() {
+      switchMainTab('vote');
+      if (isAdminVerified()) return;
+      // 若目前鎖定為其他人，先引導切換
+      if (getVerifiedVoter() && getVerifiedVoter() !== HOST_NAME) {
+        if (!confirm(`目前手機已鎖定為「${getVerifiedVoter()}」，要解除鎖定並切換為邱子驗證嗎？`)) return;
+        clearLocalIdentity();
+        renderVoteAndRoomUI();
+      }
+      const sel = document.getElementById('currentVoterSelect');
+      sel.value = HOST_NAME;
+      onSelectVoterDropdown();
+    }
+
+    function goVotePage() {
+      history.replaceState(null, '', window.location.pathname + window.location.search + '#vote');
+      routeView();
     }
 
     // =========================================================================
@@ -511,7 +658,21 @@ LUN
       return String(Math.floor(1000 + Math.random() * 9000));
     }
 
+    function renderDrawHostGate() {
+      const unlocked = isAdminVerified();
+      document.getElementById('drawHostLockedBox').classList.toggle('hidden', unlocked);
+      document.getElementById('drawHostUnlockedArea').classList.toggle('hidden', !unlocked);
+      if (unlocked) {
+        const saved = localStorage.getItem(HOST_STORAGE_KEY);
+        if (saved && !hostState) {
+          hostState = JSON.parse(saved);
+        }
+        renderHostLinks();
+      }
+    }
+
     function switchMode(mode) {
+      if (!requireAdmin()) return;
       currentMode = mode;
       document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.mode === mode));
       document.getElementById('giftsField').classList.toggle('hidden', mode !== 'pool');
@@ -521,6 +682,7 @@ LUN
     }
 
     function generateLinks() {
+      if (!requireAdmin()) return;
       const eventTitle = document.getElementById('eventTitle').value.trim() || '聖誕交換禮物';
       const rawNames = document.getElementById('namesInput').value.split('\n').map(s => s.trim()).filter(Boolean);
       const names = [...new Set(rawNames)];
@@ -591,18 +753,21 @@ LUN
     }
 
     function markSent(idx) {
+      if (!requireAdmin()) return;
       hostState.records[idx].sent = true;
       localStorage.setItem(HOST_STORAGE_KEY, JSON.stringify(hostState));
       renderHostLinks();
     }
 
     function toggleSent(idx) {
+      if (!requireAdmin()) return;
       hostState.records[idx].sent = !hostState.records[idx].sent;
       localStorage.setItem(HOST_STORAGE_KEY, JSON.stringify(hostState));
       renderHostLinks();
     }
 
     function shareLine(idx) {
+      if (!requireAdmin()) return;
       const item = hostState.records[idx];
       const text = `Hi ${item.name}！這是「${hostState.eventTitle}」的專屬抽籤連結，點開即可查看結果（請勿轉傳）：\n${item.url}`;
       markSent(idx);
@@ -610,6 +775,7 @@ LUN
     }
 
     function copyInvite(idx) {
+      if (!requireAdmin()) return;
       const item = hostState.records[idx];
       const text = `Hi ${item.name}！這是「${hostState.eventTitle}」的專屬抽籤連結，點開即可查看結果（請勿轉傳）：\n${item.url}`;
       markSent(idx);
@@ -617,15 +783,18 @@ LUN
     }
 
     function shareGroupToLine() {
+      if (!requireAdmin()) return;
       const text = `「${hostState.eventTitle}」抽籤網址來囉！請點開網址選擇自己的名字，並輸入我私訊給你的 4 碼提取碼：\n${hostState.groupUrl}`;
       window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, '_blank');
     }
 
     function copyGroupUrl() {
+      if (!requireAdmin()) return;
       copyText(`「${hostState.eventTitle}」抽籤網址來囉！請點開網址選擇自己的名字，並輸入你的 4 碼提取碼：\n${hostState.groupUrl}`, '已複製群組共用抽籤網址');
     }
 
     function copyAllPinsList() {
+      if (!requireAdmin()) return;
       const lines = hostState.records.map(r => `${r.name}：${r.pin}`).join('\n');
       copyText(`【${hostState.eventTitle} - 個人提取碼清單】\n${lines}\n\n抽籤網址：${hostState.groupUrl}`, '已複製「名單＋提取碼」總表');
     }
@@ -645,6 +814,7 @@ LUN
     }
 
     function togglePeek(idx) {
+      if (!requireAdmin()) return;
       const el = document.getElementById(`peek-${idx}`);
       if (el.classList.contains('hidden')) {
         if (!confirm(`確定要偷看「${hostState.records[idx].name}」的抽籤結果嗎？`)) return;
@@ -655,6 +825,7 @@ LUN
     }
 
     function clearHostData() {
+      if (!requireAdmin()) return;
       if (!confirm('確定要清空目前資料並重新設定嗎？')) return;
       localStorage.removeItem(HOST_STORAGE_KEY);
       hostState = null;
@@ -706,22 +877,19 @@ LUN
       box.textContent = `${prefix}${target}`;
     }
 
-    function goHostMode() {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-      switchMainTab('draw', false);
-      routeView();
-    }
-
     // =========================================================================
-    // 功能二：Firebase 即時禮物評分＆選房系統
+    // 功能二：Firebase 即時禮物評分＆選房系統（僅限邱子進入主辦人設定）
     // =========================================================================
     const VERIFIED_USER_KEY = 'xmas2026_verified_voter';
     const VERIFIED_PIN_KEY = 'xmas2026_verified_pin';
+    const VERIFIED_ADMIN_HASH_KEY = 'xmas2026_verified_admin_hash';
 
     let db = null;
     let firebaseReady = false;
+    let firebaseSynced = false;
     let roomGameState = {
       phase: 'voting',
+      adminHash: '',
       couples: DEFAULT_COUPLES.map(p => [...p]),
       rooms: DEFAULT_ROOMS.map(r => ({ ...r })),
       pins: {},
@@ -735,6 +903,42 @@ LUN
       const warn = document.getElementById('firebaseMissingWarn');
       warn.innerHTML = `<strong>Firebase 連線或權限錯誤：</strong>${escapeHtml(err && err.message ? err.message : String(err))}<br/>請確認 Firebase Realtime Database 的「規則 (Rules)」為測試模式（<code>.read: true, .write: true</code>）。`;
       warn.classList.remove('hidden');
+    }
+
+    function clearLocalIdentity() {
+      localStorage.removeItem(VERIFIED_USER_KEY);
+      localStorage.removeItem(VERIFIED_PIN_KEY);
+      localStorage.removeItem(VERIFIED_ADMIN_HASH_KEY);
+      draftRatings = {};
+    }
+
+    function isAdminVerified() {
+      const savedUser = localStorage.getItem(VERIFIED_USER_KEY) || '';
+      const savedHash = localStorage.getItem(VERIFIED_ADMIN_HASH_KEY) || '';
+      if (savedUser !== HOST_NAME || !savedHash) return false;
+      if (firebaseSynced) {
+        if (!roomGameState.adminHash || roomGameState.adminHash !== savedHash) {
+          clearLocalIdentity();
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function requireAdmin() {
+      if (!isAdminVerified()) {
+        alert(`此操作僅限主辦人「${HOST_NAME}」驗證密碼後執行！`);
+        closeAndClearAdminPanel();
+        return false;
+      }
+      return true;
+    }
+
+    function closeAndClearAdminPanel() {
+      document.getElementById('adminPanel').classList.add('hidden');
+      document.getElementById('adminPinGrid').innerHTML = '';
+      document.getElementById('couplesEditor').innerHTML = '';
+      document.getElementById('roomsEditor').innerHTML = '';
     }
 
     function normalizeCouples(rawCouples) {
@@ -757,14 +961,19 @@ LUN
     function ensurePinsInitialized() {
       if (!db) return;
       db.ref('xmas2026_room_game/pins').transaction((current) => {
-        if (current && Object.keys(current).length >= DEFAULT_MEMBERS.length) {
-          return;
-        }
         const pins = current ? { ...current } : {};
-        DEFAULT_MEMBERS.forEach(m => {
-          if (!pins[m]) pins[m] = generatePin();
+        let changed = false;
+        NON_HOST_MEMBERS.forEach(m => {
+          if (!pins[m]) {
+            pins[m] = generatePin();
+            changed = true;
+          }
         });
-        return pins;
+        if (pins[HOST_NAME]) {
+          delete pins[HOST_NAME];
+          changed = true;
+        }
+        return changed ? pins : undefined;
       }).catch(showDbError);
     }
 
@@ -785,10 +994,12 @@ LUN
         ensurePinsInitialized();
 
         db.ref('xmas2026_room_game').on('value', (snapshot) => {
+          firebaseSynced = true;
           document.getElementById('firebaseMissingWarn').classList.add('hidden');
           const val = snapshot.val() || {};
           roomGameState = {
             phase: val.phase || 'voting',
+            adminHash: typeof val.adminHash === 'string' ? val.adminHash : '',
             couples: normalizeCouples(val.couples),
             rooms: normalizeRooms(val.rooms),
             pins: val.pins || {},
@@ -801,8 +1012,15 @@ LUN
           if (verifiedUser && Object.keys(draftRatings).length === 0) {
             loadDraftFromExistingVote(verifiedUser);
           }
+
+          // 若正在停留在邱子驗證框，即時更新為首次設定或密碼輸入狀態
+          if (document.getElementById('currentVoterSelect').value === HOST_NAME && !verifiedUser) {
+            renderHostVerifyFormState();
+          }
+
+          renderDrawHostGate();
           renderVoteAndRoomUI();
-          if (!document.getElementById('adminPanel').classList.contains('hidden')) {
+          if (isAdminVerified() && !document.getElementById('adminPanel').classList.contains('hidden')) {
             renderAdminPinGrid();
           }
         }, showDbError);
@@ -814,40 +1032,132 @@ LUN
 
     function populateVoterDropdown() {
       const sel = document.getElementById('currentVoterSelect');
+      if (sel.options.length > 1) return;
       sel.innerHTML = `<option value="">-- 請先選擇你的名字 --</option>` +
-        DEFAULT_MEMBERS.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+        DEFAULT_MEMBERS.map(m => {
+          const label = m === HOST_NAME ? `${m}（主辦人）` : m;
+          return `<option value="${escapeHtml(m)}">${escapeHtml(label)}</option>`;
+        }).join('');
     }
 
     function getVerifiedVoter() {
       const savedUser = localStorage.getItem(VERIFIED_USER_KEY) || '';
+      if (!savedUser) return '';
+
+      if (savedUser === HOST_NAME) {
+        return isAdminVerified() ? HOST_NAME : '';
+      }
+
       const savedPin = localStorage.getItem(VERIFIED_PIN_KEY) || '';
-      if (!savedUser || !savedPin) return '';
-      if (roomGameState.pins && Object.keys(roomGameState.pins).length > 0) {
+      if (!savedPin) return '';
+      if (firebaseSynced && roomGameState.pins && Object.keys(roomGameState.pins).length > 0) {
         if (roomGameState.pins[savedUser] !== savedPin) {
-          localStorage.removeItem(VERIFIED_USER_KEY);
-          localStorage.removeItem(VERIFIED_PIN_KEY);
+          clearLocalIdentity();
           return '';
         }
       }
       return savedUser;
     }
 
+    function renderHostVerifyFormState() {
+      const loadingEl = document.getElementById('hostSyncLoading');
+      const setupEl = document.getElementById('hostFirstSetupForm');
+      const loginEl = document.getElementById('hostLoginForm');
+
+      if (!firebaseSynced) {
+        loadingEl.classList.remove('hidden');
+        setupEl.classList.add('hidden');
+        loginEl.classList.add('hidden');
+        return;
+      }
+
+      loadingEl.classList.add('hidden');
+      const hasAdminPwd = Boolean(roomGameState.adminHash);
+      setupEl.classList.toggle('hidden', hasAdminPwd);
+      loginEl.classList.toggle('hidden', !hasAdminPwd);
+    }
+
     function onSelectVoterDropdown() {
       const selected = document.getElementById('currentVoterSelect').value;
       const pinBox = document.getElementById('pinVerifyBox');
+      const hostBox = document.getElementById('hostVerifyBox');
+
       document.getElementById('voterPinInput').value = '';
+      document.getElementById('hostLoginPwd').value = '';
+      document.getElementById('hostSetupPwd1').value = '';
+      document.getElementById('hostSetupPwd2').value = '';
+
       if (!selected) {
         pinBox.classList.add('hidden');
+        hostBox.classList.add('hidden');
         return;
       }
-      document.getElementById('pinPromptLabel').textContent = `🔐 請輸入「${selected}」的 4 碼個人驗證碼：`;
-      pinBox.classList.remove('hidden');
-      document.getElementById('voterPinInput').focus();
+
+      if (selected === HOST_NAME) {
+        pinBox.classList.add('hidden');
+        hostBox.classList.remove('hidden');
+        renderHostVerifyFormState();
+      } else {
+        hostBox.classList.add('hidden');
+        document.getElementById('pinPromptLabel').textContent = `🔐 請輸入「${selected}」的 4 碼個人驗證碼：`;
+        pinBox.classList.remove('hidden');
+        document.getElementById('voterPinInput').focus();
+      }
+    }
+
+    function setupHostPassword() {
+      if (!firebaseReady || !firebaseSynced) return alert('正在連線雲端，請稍候再試！');
+      const p1 = document.getElementById('hostSetupPwd1').value.trim();
+      const p2 = document.getElementById('hostSetupPwd2').value.trim();
+      if (p1.length < 4) return alert('主辦人密碼至少需要 4 個字元！');
+      if (p1 !== p2) return alert('兩次輸入的密碼不一致，請重新確認！');
+
+      const newHash = hashHostPassword(p1);
+      db.ref('xmas2026_room_game/adminHash').transaction((current) => {
+        if (current) return; // 已被設定，拒絕覆蓋
+        return newHash;
+      }, (err, committed) => {
+        if (err) return showDbError(err);
+        if (!committed) {
+          alert('主辦人密碼已被設定過了，請直接輸入密碼登入。');
+          renderHostVerifyFormState();
+          return;
+        }
+        roomGameState.adminHash = newHash;
+        localStorage.setItem(VERIFIED_USER_KEY, HOST_NAME);
+        localStorage.setItem(VERIFIED_ADMIN_HASH_KEY, newHash);
+        localStorage.removeItem(VERIFIED_PIN_KEY);
+        loadDraftFromExistingVote(HOST_NAME);
+        showToast('主辦人密碼設定成功！已解鎖邱子完整權限');
+        renderDrawHostGate();
+        renderVoteAndRoomUI();
+      });
+    }
+
+    function verifyHostPassword() {
+      if (!firebaseReady || !firebaseSynced) return alert('正在連線雲端，請稍候再試！');
+      const inputPwd = document.getElementById('hostLoginPwd').value.trim();
+      if (!inputPwd) return alert('請輸入主辦人密碼！');
+
+      const inputHash = hashHostPassword(inputPwd);
+      if (inputHash !== roomGameState.adminHash) {
+        return alert('主辦人密碼錯誤！僅限邱子本人驗證解鎖。');
+      }
+
+      localStorage.setItem(VERIFIED_USER_KEY, HOST_NAME);
+      localStorage.setItem(VERIFIED_ADMIN_HASH_KEY, inputHash);
+      localStorage.removeItem(VERIFIED_PIN_KEY);
+      loadDraftFromExistingVote(HOST_NAME);
+      showToast('歡迎回來邱子！已解鎖主辦人權限');
+      renderDrawHostGate();
+      renderVoteAndRoomUI();
     }
 
     function verifyVoterPin() {
       if (!firebaseReady) return alert('資料庫尚未連線成功，請稍候或重新整理！');
       const selected = document.getElementById('currentVoterSelect').value;
+      if (selected === HOST_NAME) return;
+
       const inputPin = document.getElementById('voterPinInput').value.trim();
       if (!selected) return alert('請先選擇你的名字！');
       if (!/^\d{4}$/.test(inputPin)) return alert('請輸入 4 位數字驗證碼！');
@@ -859,24 +1169,28 @@ LUN
       }
 
       if (inputPin !== expectedPin) {
-        return alert(`驗證碼錯誤！請確認你是否選錯名字（目前選的是「${selected}」），或向主辦人確認你的 4 碼驗證碼。`);
+        return alert(`驗證碼錯誤！請確認你是否選錯名字（目前選的是「${selected}」），或向主辦人邱子確認你的 4 碼驗證碼。`);
       }
 
       localStorage.setItem(VERIFIED_USER_KEY, selected);
       localStorage.setItem(VERIFIED_PIN_KEY, inputPin);
+      localStorage.removeItem(VERIFIED_ADMIN_HASH_KEY);
+      closeAndClearAdminPanel();
       loadDraftFromExistingVote(selected);
       showToast(`身分驗證成功！已鎖定為「${selected}」`);
+      renderDrawHostGate();
       renderVoteAndRoomUI();
     }
 
     function unlockIdentitySwitch() {
       const current = getVerifiedVoter();
       if (!confirm(`目前手機已鎖定為「${current}」，確定要解除鎖定並切換成其他人嗎？`)) return;
-      localStorage.removeItem(VERIFIED_USER_KEY);
-      localStorage.removeItem(VERIFIED_PIN_KEY);
-      draftRatings = {};
+      clearLocalIdentity();
+      closeAndClearAdminPanel();
       document.getElementById('currentVoterSelect').value = '';
       document.getElementById('pinVerifyBox').classList.add('hidden');
+      document.getElementById('hostVerifyBox').classList.add('hidden');
+      renderDrawHostGate();
       renderVoteAndRoomUI();
     }
 
@@ -898,17 +1212,21 @@ LUN
     }
 
     function toggleAdminPanel() {
+      if (!requireAdmin()) return;
       const panel = document.getElementById('adminPanel');
       panel.classList.toggle('hidden');
       if (!panel.classList.contains('hidden')) {
         renderAdminPinGrid();
         renderAdminEditors();
+      } else {
+        closeAndClearAdminPanel();
       }
     }
 
     function renderAdminPinGrid() {
+      if (!isAdminVerified()) return;
       const pins = roomGameState.pins || {};
-      document.getElementById('adminPinGrid').innerHTML = DEFAULT_MEMBERS.map(m => `
+      document.getElementById('adminPinGrid').innerHTML = NON_HOST_MEMBERS.map(m => `
         <div class="pin-cell">
           <strong>${escapeHtml(m)}</strong>
           <span style="font-family:monospace; color:var(--primary); font-weight:800;">${pins[m] || '產生中...'}</span>
@@ -917,23 +1235,45 @@ LUN
     }
 
     function copyAllVotePins() {
+      if (!requireAdmin()) return;
       const pins = roomGameState.pins || {};
-      const lines = DEFAULT_MEMBERS.map(m => `${m}：${pins[m] || '未產生'}`).join('\n');
+      const lines = NON_HOST_MEMBERS.map(m => `${m}：${pins[m] || '未產生'}`).join('\n');
       const voteUrl = window.location.href.split('#')[0] + '#vote';
-      copyText(`【聖誕交換禮物評分＆選房 - 個人驗證碼】\n請點開網址選自己名字並輸入驗證碼：\n${lines}\n\n直達投票網址：${voteUrl}`, '已複製 13 人驗證碼清單！');
+      copyText(`【聖誕交換禮物評分＆選房 - 個人驗證碼】\n請點開網址選自己名字並輸入驗證碼：\n${lines}\n\n直達投票網址：${voteUrl}`, '已複製 12 人驗證碼清單（已排除邱子）！');
     }
 
     function regenerateVotePins() {
-      if (!firebaseReady) return;
-      if (!confirm('確定要重新產生所有人的 4 碼驗證碼嗎？（已驗證的手機需要用新驗證碼重新解鎖）')) return;
+      if (!requireAdmin()) return;
+      if (!confirm('確定要重新產生其餘 12 人的 4 碼驗證碼嗎？（已驗證的成員需要用新驗證碼重新解鎖，邱子不受影響）')) return;
       const newPins = {};
-      DEFAULT_MEMBERS.forEach(m => { newPins[m] = generatePin(); });
+      NON_HOST_MEMBERS.forEach(m => { newPins[m] = generatePin(); });
       db.ref('xmas2026_room_game/pins').set(newPins)
-        .then(() => showToast('已重新產生 13 人驗證碼'))
+        .then(() => showToast('已重新產生 12 人驗證碼'))
+        .catch(showDbError);
+    }
+
+    function changeAdminPassword() {
+      if (!requireAdmin()) return;
+      const newPwd = prompt('請輸入新的「邱子」主辦人密碼（至少 4 個字元）：');
+      if (newPwd === null) return;
+      const trimmed = newPwd.trim();
+      if (trimmed.length < 4) return alert('密碼至少需要 4 個字元！');
+      const confirmPwd = prompt('請再次輸入新密碼確認：');
+      if (confirmPwd === null) return;
+      if (confirmPwd.trim() !== trimmed) return alert('兩次輸入的密碼不一致，未變更密碼！');
+
+      const newHash = hashHostPassword(trimmed);
+      db.ref('xmas2026_room_game/adminHash').set(newHash)
+        .then(() => {
+          roomGameState.adminHash = newHash;
+          localStorage.setItem(VERIFIED_ADMIN_HASH_KEY, newHash);
+          showToast('已更新邱子主辦人密碼！');
+        })
         .catch(showDbError);
     }
 
     function renderAdminEditors() {
+      if (!isAdminVerified()) return;
       const couplesHtml = [0, 1, 2, 3].map(i => {
         const p0 = (roomGameState.couples[i] && roomGameState.couples[i][0]) || '';
         const p1 = (roomGameState.couples[i] && roomGameState.couples[i][1]) || '';
@@ -960,7 +1300,7 @@ LUN
     }
 
     function saveAdminSettings() {
-      if (!firebaseReady) return;
+      if (!requireAdmin()) return;
       const couples = [];
       const used = new Set();
       for (let i = 0; i < 4; i++) {
@@ -1019,7 +1359,7 @@ LUN
     }
 
     function revealAllVotes() {
-      if (!firebaseReady) return;
+      if (!requireAdmin()) return;
       const votedCount = Object.keys(roomGameState.votes || {}).length;
       if (votedCount < 13 && !confirm(`目前只有 ${votedCount} / 13 人完成投票，確定要提前截止並公佈排名嗎？`)) {
         return;
@@ -1032,14 +1372,14 @@ LUN
     }
 
     function reopenVoting() {
-      if (!firebaseReady) return;
+      if (!requireAdmin()) return;
       db.ref('xmas2026_room_game').update({ phase: 'voting' })
         .then(() => showToast('已切回秘密投票階段'))
         .catch(showDbError);
     }
 
     function resetRoomPicksOnly() {
-      if (!firebaseReady) return;
+      if (!requireAdmin()) return;
       if (!confirm('確定要清空所有房間分配紀錄，讓大家重新選房嗎？（投票分數會保留）')) return;
       db.ref('xmas2026_room_game/roomPicks').remove()
         .then(() => showToast('已清空選房紀錄'))
@@ -1047,8 +1387,8 @@ LUN
     }
 
     function resetEntireGame() {
-      if (!firebaseReady) return;
-      if (!confirm('確定要清空所有人的投票與選房紀錄重新開始嗎？')) return;
+      if (!requireAdmin()) return;
+      if (!confirm('確定要清空所有人的投票與選房紀錄重新開始嗎？（主辦人密碼與驗證碼會保留）')) return;
       db.ref('xmas2026_room_game').update({
         phase: 'voting',
         votes: null,
@@ -1056,7 +1396,7 @@ LUN
         tieSeeds: null
       }).then(() => {
         draftRatings = {};
-        showToast('已重置全部資料');
+        showToast('已重置全部投票與選房資料');
       }).catch(showDbError);
     }
 
@@ -1142,8 +1482,17 @@ LUN
 
     function renderIdentitySection() {
       const verifiedUser = getVerifiedVoter();
+      const isHost = isAdminVerified();
       const unverifiedBox = document.getElementById('unverifiedIdentityBox');
       const verifiedBox = document.getElementById('verifiedIdentityBox');
+      const adminBtn = document.getElementById('adminToggleBtn');
+      const hostOnlyTag = document.getElementById('hostOnlyTag');
+
+      adminBtn.classList.toggle('hidden', !isHost);
+      hostOnlyTag.classList.toggle('hidden', isHost);
+      if (!isHost) {
+        closeAndClearAdminPanel();
+      }
 
       if (!verifiedUser) {
         unverifiedBox.classList.remove('hidden');
@@ -1153,9 +1502,12 @@ LUN
 
       unverifiedBox.classList.add('hidden');
       verifiedBox.classList.remove('hidden');
+      verifiedBox.classList.toggle('host-banner', isHost);
 
       const partner = getPartnerOf(verifiedUser);
-      document.getElementById('verifiedUserTitle').textContent = `✅ 已驗證並鎖定身分：${verifiedUser}`;
+      document.getElementById('verifiedUserTitle').innerHTML = isHost
+        ? `👑 已驗證並鎖定身分：${escapeHtml(verifiedUser)}<span class="host-badge">主辦人</span>`
+        : `✅ 已驗證並鎖定身分：${escapeHtml(verifiedUser)}`;
       document.getElementById('voterPartnerHint').textContent = partner
         ? `伴侶為「${partner}」，評分清單已自動排除你自己與 ${partner}（共評 11 位）。`
         : `單身貴族模式：評分清單已自動排除你自己（共評 12 位）。`;
@@ -1170,7 +1522,7 @@ LUN
       const titleEl = document.getElementById('votingBoxTitle');
 
       if (!voter) {
-        titleEl.textContent = '請先在上方選擇名字並輸入 4 碼驗證碼';
+        titleEl.textContent = '請先在上方選擇名字並完成驗證';
         container.innerHTML = '';
         submitBtn.classList.add('hidden');
         return;
@@ -1282,6 +1634,7 @@ LUN
       }).join('');
 
       if (lowestIndividual && lowestIndividual.voteCount > 0) {
+        document.getElementById('loserNotice').classList.remove('hidden');
         document.getElementById('loserNotice').innerHTML =
           `🍺 <strong>個人最低星等苦主：</strong>「${escapeHtml(lowestIndividual.name)}」（平均 ${lowestIndividual.avg.toFixed(2)} ★），負責今晚飲料／消夜跑腿或收拾桌面！`;
       } else {
@@ -1394,7 +1747,10 @@ LUN
       document.getElementById('groupParticipantView').classList.add('hidden');
 
       if (hash && hash.startsWith('#r=')) {
-        switchMainTab('draw', false);
+        document.getElementById('navDrawBtn').classList.add('active');
+        document.getElementById('navVoteBtn').classList.remove('active');
+        document.getElementById('drawTabSection').classList.remove('hidden');
+        document.getElementById('voteTabSection').classList.add('hidden');
         try {
           activeDirectPayload = decodePayload(hash.slice(3));
           document.getElementById('participantView').classList.remove('hidden');
@@ -1414,7 +1770,10 @@ LUN
       }
 
       if (hash && hash.startsWith('#g=')) {
-        switchMainTab('draw', false);
+        document.getElementById('navDrawBtn').classList.add('active');
+        document.getElementById('navVoteBtn').classList.remove('active');
+        document.getElementById('drawTabSection').classList.remove('hidden');
+        document.getElementById('voteTabSection').classList.add('hidden');
         try {
           activeGroupPayload = decodePayload(hash.slice(3));
           document.getElementById('groupParticipantView').classList.remove('hidden');
@@ -1430,14 +1789,13 @@ LUN
       }
 
       document.getElementById('hostView').classList.remove('hidden');
-      const saved = localStorage.getItem(HOST_STORAGE_KEY);
-      if (saved) {
-        hostState = JSON.parse(saved);
-        renderHostLinks();
-      }
+      initFirebaseIfNeeded();
+      renderDrawHostGate();
 
       if (hash === '#vote') {
         switchMainTab('vote', false);
+      } else {
+        switchMainTab('draw', false);
       }
     }
 
