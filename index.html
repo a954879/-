@@ -83,10 +83,29 @@
 
     /* ================= 投票＆選房系統樣式 ================= */
     .card-box { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; background: #fafafa; }
-    .section-title { font-size: 16px; font-weight: 800; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    .section-title { font-size: 16px; font-weight: 800; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .status-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .voter-pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e2e8f0; color: #475569; }
     .voter-pill.done { background: #c6f6d5; color: #22543d; }
+
+    /* 身分驗證與鎖定框 */
+    .verified-banner {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: #f0fff4; border: 1.5px solid #68d391; color: #22543d; padding: 12px 14px; border-radius: 10px;
+    }
+    .pin-verify-box {
+      margin-top: 12px; padding: 14px; background: #fffbeb; border: 1.5px solid #f6e05e; border-radius: 10px;
+    }
+    .pin-input-row { display: flex; gap: 8px; margin-top: 8px; }
+    .pin-input-row input { flex: 1; letter-spacing: 3px; font-weight: 800; text-align: center; font-size: 18px; }
+    .pin-table-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 10px;
+    }
+    @media (max-width: 480px) { .pin-table-grid { grid-template-columns: repeat(2, 1fr); } }
+    .pin-cell {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px;
+      display: flex; justify-content: space-between; font-size: 13px;
+    }
 
     /* 星等評分列 */
     .rate-row {
@@ -252,23 +271,48 @@ LUN
          ===================================================================== -->
     <div id="voteTabSection" class="hidden">
       <h1>禮物評分＆即時選房</h1>
-      <div class="subtitle">明牌秘密給星（1～5星）・排除自己與伴侶・即時同步選房</div>
+      <div class="subtitle">明牌秘密給星（1～5星）・排除自己與伴侶・驗證碼防誤投</div>
 
       <div id="firebaseMissingWarn" class="warning-banner hidden">
         <strong>尚未填入 Firebase 設定碼！</strong><br/>
         請將 Firebase Console 取得的 <code>firebaseConfig</code> 貼入 <code>index.html</code> 的 <code>FIREBASE_CONFIG</code> 區塊中。
       </div>
 
-      <!-- 1. 選擇目前操作者身分 -->
+      <!-- 1. 選擇並驗證目前操作者身分 -->
       <div class="card-box">
         <div class="section-title">
-          <span>你的身分</span>
-          <button class="btn-sm btn-peek" onclick="toggleAdminPanel()">⚙️ 主辦人設定 / 開票控制</button>
+          <span>你的身分驗證（防選錯人誤投）</span>
+          <button class="btn-sm btn-peek" onclick="toggleAdminPanel()">⚙️ 主辦人設定 / 驗證碼清單</button>
         </div>
-        <select id="currentVoterSelect" onchange="onSelectVoter()">
-          <option value="">-- 請選擇你的名字 --</option>
-        </select>
-        <div class="hint" id="voterPartnerHint" style="margin-bottom:0;"></div>
+
+        <!-- 尚未驗證時顯示下拉選單 + 驗證碼輸入 -->
+        <div id="unverifiedIdentityBox">
+          <select id="currentVoterSelect" onchange="onSelectVoterDropdown()">
+            <option value="">-- 請先選擇你的名字 --</option>
+          </select>
+
+          <div id="pinVerifyBox" class="pin-verify-box hidden">
+            <div style="font-size:14px; font-weight:700; color:#744210;" id="pinPromptLabel">
+              🔐 請輸入你的 4 碼個人驗證碼：
+            </div>
+            <div class="pin-input-row">
+              <input type="tel" id="voterPinInput" maxlength="4" placeholder="4位數字" />
+              <button class="btn-sm btn-primary" style="width:auto; margin-top:0; padding:0 18px;" onclick="verifyVoterPin()">驗證並解鎖</button>
+            </div>
+            <div class="hint" style="margin:6px 0 0;">
+              驗證碼可向主辦人索取（驗證後本機將自動鎖定你的身分，避免誤點別人名字）。
+            </div>
+          </div>
+        </div>
+
+        <!-- 驗證通過後顯示鎖定狀態 -->
+        <div id="verifiedIdentityBox" class="verified-banner hidden">
+          <div>
+            <div style="font-weight:800; font-size:16px;" id="verifiedUserTitle">✅ 已驗證身分</div>
+            <div style="font-size:13px; margin-top:2px;" id="voterPartnerHint"></div>
+          </div>
+          <button class="btn-sm btn-peek" onclick="unlockIdentitySwitch()">切換其他人</button>
+        </div>
       </div>
 
       <!-- 主辦人後台（預設收合） -->
@@ -278,17 +322,29 @@ LUN
           <button class="btn-sm btn-peek" onclick="toggleAdminPanel()">收合</button>
         </div>
 
-        <label>1. 設定 4 對情侶（自動禁止互投，並以兩人平均分計算選房順位）</label>
+        <label style="margin-top:4px;">1. 13 人投票＆選房專屬驗證碼（防選錯人誤投）</label>
+        <div class="hint" style="margin-bottom:6px;">
+          每個人需輸入自己的 4 碼驗證碼才能投票與選房，請發給對應的朋友：
+        </div>
+        <div id="adminPinGrid" class="pin-table-grid"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button class="btn-sm btn-copy" style="flex:1;" onclick="copyAllVotePins()">📋 複製 13 人驗證碼清單</button>
+          <button class="btn-sm btn-peek" onclick="regenerateVotePins()">🔄 重新產生驗證碼</button>
+        </div>
+
+        <hr style="border:none; border-top:1px solid #e2e8f0; margin:14px 0;" />
+
+        <label>2. 4 對情侶配對（已預設：阿祥＆嚕米、很如＆老ㄇ、蛋頭＆小S、佳穎＆奶哥）</label>
         <div id="couplesEditor"></div>
 
-        <label>2. 房型與加床上限設定（已預設本次民宿 6 間房型）</label>
+        <label>3. 房型與加床上限設定</label>
         <div id="roomsEditor"></div>
 
         <button class="btn-sm btn-copy" style="width:100%; margin-top:8px;" onclick="saveAdminSettings()">儲存情侶與房型設定</button>
 
         <hr style="border:none; border-top:1px solid #e2e8f0; margin:16px 0;" />
 
-        <div class="section-title"><span>3. 開票與重置控制</span></div>
+        <div class="section-title"><span>4. 開票與重置控制</span></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn-sm btn-success" style="flex:1;" onclick="revealAllVotes()">📢 截止投票並公佈排名</button>
           <button class="btn-sm btn-peek" style="flex:1;" onclick="reopenVoting()">🔒 回到投票中（隱藏分數）</button>
@@ -311,7 +367,7 @@ LUN
       <!-- 3A. 投票階段：個人打星介面 -->
       <div id="votingPhaseBox" class="card-box">
         <div class="section-title">
-          <span id="votingBoxTitle">請先在上方選擇你的名字開始評分</span>
+          <span id="votingBoxTitle">請先在上方完成身分驗證後開始評分</span>
         </div>
         <div class="hint" id="votingRuleHint">
           1 星＝隨便敷衍、5 星＝超用心神級禮物。送出後可隨時修改，直到主辦人按下「截止投票並公佈排名」。
@@ -351,7 +407,7 @@ LUN
 
   <script>
     // =========================================================================
-    // 【請在這裡貼上你的 Firebase 設定碼】
+    // Firebase 設定碼（已填入 xmas-gift-2026-19216 專案設定）
     // =========================================================================
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyD2cdIT50WAruDBu0Y2IpfKDbU7jpVN3Lk",
@@ -366,6 +422,14 @@ LUN
     const DEFAULT_MEMBERS = [
       "阿祥", "蛋頭", "小S", "老ㄇ", "很如", "嚕米",
       "阿國", "LUN", "湟", "奶哥", "佳穎", "土", "邱子"
+    ];
+
+    // 預設 4 對情侶
+    const DEFAULT_COUPLES = [
+      ["阿祥", "嚕米"],
+      ["很如", "老ㄇ"],
+      ["蛋頭", "小S"],
+      ["佳穎", "奶哥"]
     ];
 
     const DEFAULT_ROOMS = [
@@ -443,7 +507,7 @@ LUN
     }
 
     // =========================================================================
-    // 功能一：交換禮物抽籤邏輯（與先前版本完全相容）
+    // 功能一：交換禮物抽籤邏輯
     // =========================================================================
     const HOST_STORAGE_KEY = 'gift_url_generator_v3';
     let currentMode = 'santa';
@@ -533,776 +597,4 @@ LUN
         pairings = names.map(name => ({ name, target: map.get(name) }));
       } else {
         const rawGifts = document.getElementById('giftsInput').value.split('\n').map(s => s.trim()).filter(Boolean);
-        let gifts = rawGifts.length === 0 ? names.map((_, idx) => `${idx + 1}號禮物`) : rawGifts;
-        if (gifts.length !== names.length) return alert(`禮物數量（${gifts.length}）與參與人數（${names.length}）不一致！`);
-        const shuffledGifts = shuffle(gifts);
-        pairings = names.map((name, idx) => ({ name, target: shuffledGifts[idx] }));
-      }
-
-      const baseUrl = window.location.href.split('#')[0];
-      const records = pairings.map(p => {
-        const pin = generatePin();
-        const directToken = encodePayload({ e: eventTitle, u: p.name, t: p.target, m: currentMode });
-        return { name: p.name, target: p.target, pin, sent: false, url: `${baseUrl}#r=${directToken}` };
-      });
-
-      const groupToken = encodePayload({
-        e: eventTitle,
-        m: currentMode,
-        list: records.map(r => ({ u: r.name, c: encryptWithPin(r.target, r.pin) }))
-      });
-
-      hostState = { eventTitle, mode: currentMode, groupUrl: `${baseUrl}#g=${groupToken}`, records };
-      localStorage.setItem(HOST_STORAGE_KEY, JSON.stringify(hostState));
-      renderHostLinks();
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
-    function renderHostLinks() {
-      const hasData = hostState && hostState.records && hostState.records.length > 0;
-      document.getElementById('setupPanel').classList.toggle('hidden', hasData);
-      document.getElementById('linksPanel').classList.toggle('hidden', !hasData);
-      if (!hasData) return;
-
-      document.getElementById('generatedHeader').textContent = `${hostState.eventTitle}（共 ${hostState.records.length} 人）`;
-      document.getElementById('linksContainer').innerHTML = hostState.records.map((item, idx) => `
-        <div class="link-card ${item.sent ? 'sent' : ''}">
-          <div class="link-header">
-            <div class="person-info">
-              <span class="person-name">${escapeHtml(item.name)}</span>
-              <span class="pin-badge">提取碼: ${item.pin}</span>
-              ${item.sent ? `<span class="sent-badge" onclick="toggleSent(${idx})">已發送 ✓</span>` : ''}
-            </div>
-            <div class="actions">
-              <button class="btn-sm btn-line" onclick="shareLine(${idx})">LINE 分享</button>
-              <button class="btn-sm btn-copy" onclick="copyInvite(${idx})">複製訊息</button>
-              <button class="btn-sm btn-peek" onclick="togglePeek(${idx})">偷看</button>
-            </div>
-          </div>
-          <div class="secret-reveal hidden" id="peek-${idx}">
-            結果：${hostState.mode === 'santa' ? '送禮對象為' : '抽中'}「${escapeHtml(item.target)}」
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function markSent(idx) {
-      hostState.records[idx].sent = true;
-      localStorage.setItem(HOST_STORAGE_KEY, JSON.stringify(hostState));
-      renderHostLinks();
-    }
-
-    function toggleSent(idx) {
-      hostState.records[idx].sent = !hostState.records[idx].sent;
-      localStorage.setItem(HOST_STORAGE_KEY, JSON.stringify(hostState));
-      renderHostLinks();
-    }
-
-    function shareLine(idx) {
-      const item = hostState.records[idx];
-      const text = `Hi ${item.name}！這是「${hostState.eventTitle}」的專屬抽籤連結，點開即可查看結果（請勿轉傳）：\n${item.url}`;
-      markSent(idx);
-      window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, '_blank');
-    }
-
-    function copyInvite(idx) {
-      const item = hostState.records[idx];
-      const text = `Hi ${item.name}！這是「${hostState.eventTitle}」的專屬抽籤連結，點開即可查看結果（請勿轉傳）：\n${item.url}`;
-      markSent(idx);
-      copyText(text, `已複製「${item.name}」的專屬訊息`);
-    }
-
-    function shareGroupToLine() {
-      const text = `「${hostState.eventTitle}」抽籤網址來囉！請點開網址選擇自己的名字，並輸入我私訊給你的 4 碼提取碼：\n${hostState.groupUrl}`;
-      window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, '_blank');
-    }
-
-    function copyGroupUrl() {
-      copyText(`「${hostState.eventTitle}」抽籤網址來囉！請點開網址選擇自己的名字，並輸入你的 4 碼提取碼：\n${hostState.groupUrl}`, '已複製群組共用抽籤網址');
-    }
-
-    function copyAllPinsList() {
-      const lines = hostState.records.map(r => `${r.name}：${r.pin}`).join('\n');
-      copyText(`【${hostState.eventTitle} - 個人提取碼清單】\n${lines}\n\n抽籤網址：${hostState.groupUrl}`, '已複製「名單＋提取碼」總表');
-    }
-
-    function copyText(text, msg) {
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(() => showToast(msg));
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast(msg);
-      }
-    }
-
-    function togglePeek(idx) {
-      const el = document.getElementById(`peek-${idx}`);
-      if (el.classList.contains('hidden')) {
-        if (!confirm(`確定要偷看「${hostState.records[idx].name}」的抽籤結果嗎？`)) return;
-        el.classList.remove('hidden');
-      } else {
-        el.classList.add('hidden');
-      }
-    }
-
-    function clearHostData() {
-      if (!confirm('確定要清空目前資料並重新設定嗎？')) return;
-      localStorage.removeItem(HOST_STORAGE_KEY);
-      hostState = null;
-      renderHostLinks();
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2200);
-    }
-
-    function revealDirectSecret() {
-      if (!activeDirectPayload) return;
-      const btn = document.getElementById('revealBtn');
-      const box = document.getElementById('pResultBox');
-      btn.disabled = true;
-      let step = 0;
-      const timer = setInterval(() => {
-        step++;
-        box.textContent = step % 2 === 0 ? '解密中...' : '開啟籤詩...';
-        if (step >= 6) {
-          clearInterval(timer);
-          const prefix = activeDirectPayload.m === 'santa' ? '送給：' : '抽中：';
-          box.textContent = `${prefix}${activeDirectPayload.t}`;
-          btn.textContent = '已揭曉（建議截圖保存）';
-        }
-      }, 80);
-    }
-
-    function resetGroupResult() {
-      document.getElementById('gPinInput').value = '';
-      document.getElementById('gResultBox').textContent = '？？？';
-    }
-
-    function unlockGroupSecret() {
-      if (!activeGroupPayload) return;
-      const idx = document.getElementById('gUserSelect').value;
-      const pin = document.getElementById('gPinInput').value.trim();
-      const box = document.getElementById('gResultBox');
-      if (!/^\d{4}$/.test(pin)) return alert('請輸入 4 位數字提取碼！');
-      const target = decryptWithPin(activeGroupPayload.list[idx].c, pin);
-      if (!target) {
-        box.textContent = '提取碼錯誤';
-        return alert('提取碼不正確，請確認是否選錯名字或輸入錯誤！');
-      }
-      const prefix = activeGroupPayload.m === 'santa' ? '送給：' : '抽中：';
-      box.textContent = `${prefix}${target}`;
-    }
-
-    function goHostMode() {
-      history.replaceState(null, '', window.location.href.split('#')[0]);
-      routeView();
-    }
-
-    // =========================================================================
-    // 功能二：Firebase 即時禮物評分＆選房系統（含加床與套雅房資訊）
-    // =========================================================================
-    let db = null;
-    let firebaseReady = false;
-    let roomGameState = {
-      phase: 'voting',
-      couples: [["", ""], ["", ""], ["", ""], ["", ""]],
-      rooms: DEFAULT_ROOMS.map(r => ({ ...r })),
-      votes: {},
-      roomPicks: {},
-      tieSeeds: {}
-    };
-    let draftRatings = {};
-
-    function normalizeRooms(rawRooms) {
-      if (!Array.isArray(rawRooms) || rawRooms.length !== 6) {
-        return DEFAULT_ROOMS.map(r => ({ ...r }));
-      }
-      return rawRooms.map((item, idx) => {
-        const def = DEFAULT_ROOMS[idx];
-        if (typeof item === 'string') {
-          return { ...def, name: item };
-        }
-        return {
-          ...def,
-          ...item,
-          maxCap: Number(item.maxCap) || def.maxCap
-        };
-      });
-    }
-
-    function initFirebaseIfNeeded() {
-      if (firebaseReady) return;
-      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") {
-        document.getElementById('firebaseMissingWarn').classList.remove('hidden');
-        populateVoterDropdown();
-        renderAdminEditors();
-        return;
-      }
-
-      try {
-        if (!firebase.apps.length) {
-          firebase.initializeApp(FIREBASE_CONFIG);
-        }
-        db = firebase.database();
-        firebaseReady = true;
-        populateVoterDropdown();
-
-        db.ref('xmas2026_room_game').on('value', (snapshot) => {
-          const val = snapshot.val() || {};
-          roomGameState = {
-            phase: val.phase || 'voting',
-            couples: Array.isArray(val.couples) ? val.couples : [["", ""], ["", ""], ["", ""], ["", ""]],
-            rooms: normalizeRooms(val.rooms),
-            votes: val.votes || {},
-            roomPicks: val.roomPicks || {},
-            tieSeeds: val.tieSeeds || {}
-          };
-          renderVoteAndRoomUI();
-        });
-      } catch (err) {
-        console.error(err);
-        alert('Firebase 初始化失敗，請檢查 FIREBASE_CONFIG 是否正確貼上。');
-      }
-    }
-
-    function populateVoterDropdown() {
-      const sel = document.getElementById('currentVoterSelect');
-      const savedVoter = localStorage.getItem('xmas2026_selected_voter') || '';
-      sel.innerHTML = `<option value="">-- 請選擇你的名字 --</option>` +
-        DEFAULT_MEMBERS.map(m => `<option value="${escapeHtml(m)}" ${m === savedVoter ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('');
-      if (savedVoter) {
-        loadDraftFromExistingVote(savedVoter);
-      }
-    }
-
-    function getPartnerOf(name) {
-      for (const pair of (roomGameState.couples || [])) {
-        if (Array.isArray(pair) && pair[0] && pair[1]) {
-          if (pair[0] === name) return pair[1];
-          if (pair[1] === name) return pair[0];
-        }
-      }
-      return null;
-    }
-
-    function onSelectVoter() {
-      const voter = document.getElementById('currentVoterSelect').value;
-      localStorage.setItem('xmas2026_selected_voter', voter);
-      loadDraftFromExistingVote(voter);
-      renderVoteAndRoomUI();
-    }
-
-    function loadDraftFromExistingVote(voter) {
-      draftRatings = {};
-      if (voter && roomGameState.votes && roomGameState.votes[voter]) {
-        draftRatings = { ...roomGameState.votes[voter] };
-      }
-    }
-
-    function toggleAdminPanel() {
-      const panel = document.getElementById('adminPanel');
-      panel.classList.toggle('hidden');
-      if (!panel.classList.contains('hidden')) {
-        renderAdminEditors();
-      }
-    }
-
-    function renderAdminEditors() {
-      const couplesHtml = [0, 1, 2, 3].map(i => {
-        const p0 = (roomGameState.couples[i] && roomGameState.couples[i][0]) || '';
-        const p1 = (roomGameState.couples[i] && roomGameState.couples[i][1]) || '';
-        const opts0 = `<option value="">-- 伴侶 A --</option>` + DEFAULT_MEMBERS.map(m => `<option value="${m}" ${m === p0 ? 'selected' : ''}>${m}</option>`).join('');
-        const opts1 = `<option value="">-- 伴侶 B --</option>` + DEFAULT_MEMBERS.map(m => `<option value="${m}" ${m === p1 ? 'selected' : ''}>${m}</option>`).join('');
-        return `<div class="couple-row"><strong>第 ${i + 1} 對：</strong><select id="c_${i}_0">${opts0}</select><span>＋</span><select id="c_${i}_1">${opts1}</select></div>`;
-      }).join('');
-      document.getElementById('couplesEditor').innerHTML = couplesHtml;
-
-      const roomsHtml = roomGameState.rooms.map((room, i) => `
-        <div class="room-edit-card">
-          <div style="display:flex; gap:8px; margin-bottom:6px;">
-            <input type="text" id="room_name_${i}" value="${escapeHtml(room.name)}" placeholder="房間名稱" style="flex:2;" />
-            <input type="text" id="room_bath_${i}" value="${escapeHtml(room.bath)}" placeholder="衛浴類型" style="flex:1.5;" />
-          </div>
-          <div style="display:flex; gap:8px; align-items:center; font-size:13px;">
-            <span>上限人數：</span>
-            <input type="number" id="room_max_${i}" value="${room.maxCap}" min="2" max="6" style="width:70px; padding:6px;" />
-            <input type="text" id="room_note_${i}" value="${escapeHtml(room.extraNote)}" placeholder="加床備註" style="flex:1; padding:6px;" />
-          </div>
-        </div>
-      `).join('');
-      document.getElementById('roomsEditor').innerHTML = roomsHtml;
-    }
-
-    function saveAdminSettings() {
-      if (!firebaseReady) return alert('請先設定 Firebase！');
-      const couples = [];
-      const used = new Set();
-      for (let i = 0; i < 4; i++) {
-        const a = document.getElementById(`c_${i}_0`).value;
-        const b = document.getElementById(`c_${i}_1`).value;
-        if ((a && !b) || (!a && b)) return alert(`第 ${i + 1} 對情侶請完整選擇兩位，或兩格都留空！`);
-        if (a && b) {
-          if (a === b) return alert(`第 ${i + 1} 對情侶不能選同一個人！`);
-          if (used.has(a) || used.has(b)) return alert(`「${used.has(a) ? a : b}」重複出現在多組情侶中！`);
-          used.add(a);
-          used.add(b);
-          couples.push([a, b]);
-        } else {
-          couples.push(["", ""]);
-        }
-      }
-
-      const rooms = roomGameState.rooms.map((oldRoom, i) => {
-        const maxCap = Math.max(2, Math.min(6, Number(document.getElementById(`room_max_${i}`).value) || oldRoom.maxCap));
-        return {
-          ...oldRoom,
-          name: document.getElementById(`room_name_${i}`).value.trim() || oldRoom.name,
-          bath: document.getElementById(`room_bath_${i}`).value.trim() || oldRoom.bath,
-          maxCap,
-          extraNote: document.getElementById(`room_note_${i}`).value.trim() || oldRoom.extraNote
-        };
-      });
-
-      db.ref('xmas2026_room_game').update({ couples, rooms })
-        .then(() => showToast('已儲存情侶與房型設定！'));
-    }
-
-    function setStar(target, stars) {
-      draftRatings[target] = stars;
-      renderRatingList();
-    }
-
-    function submitMyVotes() {
-      if (!firebaseReady) return alert('請先設定 Firebase！');
-      const voter = document.getElementById('currentVoterSelect').value;
-      if (!voter) return alert('請先選擇你的名字！');
-
-      const partner = getPartnerOf(voter);
-      const targets = DEFAULT_MEMBERS.filter(m => m !== voter && m !== partner);
-
-      for (const t of targets) {
-        if (!draftRatings[t] || draftRatings[t] < 1 || draftRatings[t] > 5) {
-          return alert(`你還沒有幫「${t}」打分數喔！`);
-        }
-      }
-
-      db.ref(`xmas2026_room_game/votes/${voter}`).set(draftRatings)
-        .then(() => showToast(`已送出「${voter}」的評分！`));
-    }
-
-    function revealAllVotes() {
-      if (!firebaseReady) return;
-      const votedCount = Object.keys(roomGameState.votes || {}).length;
-      if (votedCount < 13 && !confirm(`目前只有 ${votedCount} / 13 人完成投票，確定要提前截止並公佈排名嗎？`)) {
-        return;
-      }
-      const tieSeeds = {};
-      DEFAULT_MEMBERS.forEach(m => { tieSeeds[m] = Math.random(); });
-      db.ref('xmas2026_room_game').update({ phase: 'revealed', tieSeeds })
-        .then(() => showToast('已公佈排名，開放選房！'));
-    }
-
-    function reopenVoting() {
-      if (!firebaseReady) return;
-      db.ref('xmas2026_room_game').update({ phase: 'voting' })
-        .then(() => showToast('已切回秘密投票階段'));
-    }
-
-    function resetRoomPicksOnly() {
-      if (!firebaseReady) return;
-      if (!confirm('確定要清空所有房間分配紀錄，讓大家重新選房嗎？（投票分數會保留）')) return;
-      db.ref('xmas2026_room_game/roomPicks').remove()
-        .then(() => showToast('已清空選房紀錄'));
-    }
-
-    function resetEntireGame() {
-      if (!firebaseReady) return;
-      if (!confirm('確定要清空所有人的投票與選房紀錄重新開始嗎？')) return;
-      db.ref('xmas2026_room_game').update({
-        phase: 'voting',
-        votes: null,
-        roomPicks: null,
-        tieSeeds: null
-      }).then(() => {
-        draftRatings = {};
-        showToast('已重置全部資料');
-      });
-    }
-
-    function computeStandings() {
-      const votes = roomGameState.votes || {};
-      const seeds = roomGameState.tieSeeds || {};
-      const stats = {};
-
-      DEFAULT_MEMBERS.forEach(m => {
-        stats[m] = { name: m, totalStars: 0, voteCount: 0, fiveStars: 0, avg: 0, fiveRate: 0 };
-      });
-
-      Object.entries(votes).forEach(([voter, ballot]) => {
-        if (!ballot) return;
-        const partner = getPartnerOf(voter);
-        Object.entries(ballot).forEach(([target, stars]) => {
-          if (stats[target] && target !== voter && target !== partner && stars >= 1 && stars <= 5) {
-            stats[target].totalStars += Number(stars);
-            stats[target].voteCount += 1;
-            if (Number(stars) === 5) stats[target].fiveStars += 1;
-          }
-        });
-      });
-
-      DEFAULT_MEMBERS.forEach(m => {
-        const s = stats[m];
-        s.avg = s.voteCount > 0 ? s.totalStars / s.voteCount : 0;
-        s.fiveRate = s.voteCount > 0 ? s.fiveStars / s.voteCount : 0;
-      });
-
-      const units = [];
-      const pairedMembers = new Set();
-
-      (roomGameState.couples || []).forEach(pair => {
-        if (Array.isArray(pair) && pair[0] && pair[1]) {
-          const [a, b] = pair;
-          pairedMembers.add(a);
-          pairedMembers.add(b);
-          const avg = (stats[a].avg + stats[b].avg) / 2;
-          const fiveRate = (stats[a].fiveRate + stats[b].fiveRate) / 2;
-          const seed = ((seeds[a] || 0) + (seeds[b] || 0)) / 2;
-          units.push({
-            id: `couple_${a}_${b}`,
-            type: 'couple',
-            label: `${a} & ${b}`,
-            members: [a, b],
-            detail: `${a} ${stats[a].avg.toFixed(2)}★ / ${b} ${stats[b].avg.toFixed(2)}★`,
-            avg,
-            fiveRate,
-            seed
-          });
-        }
-      });
-
-      DEFAULT_MEMBERS.forEach(m => {
-        if (!pairedMembers.has(m)) {
-          units.push({
-            id: `single_${m}`,
-            type: 'single',
-            label: m,
-            members: [m],
-            detail: `獲 ${stats[m].voteCount} 人評分（${stats[m].fiveStars} 個五星）`,
-            avg: stats[m].avg,
-            fiveRate: stats[m].fiveRate,
-            seed: seeds[m] || 0
-          });
-        }
-      });
-
-      units.sort((x, y) => {
-        if (Math.abs(y.avg - x.avg) > 1e-6) return y.avg - x.avg;
-        if (Math.abs(y.fiveRate - x.fiveRate) > 1e-6) return y.fiveRate - x.fiveRate;
-        return y.seed - x.seed;
-      });
-
-      const sortedIndividuals = Object.values(stats).sort((a, b) => {
-        if (Math.abs(a.avg - b.avg) > 1e-6) return a.avg - b.avg;
-        return (seeds[a.name] || 0) - (seeds[b.name] || 0);
-      });
-
-      return { units, stats, lowestIndividual: sortedIndividuals[0] };
-    }
-
-    function renderRatingList() {
-      const voter = document.getElementById('currentVoterSelect').value;
-      const container = document.getElementById('ratingListContainer');
-      const submitBtn = document.getElementById('submitVoteBtn');
-      const titleEl = document.getElementById('votingBoxTitle');
-      const partnerHint = document.getElementById('voterPartnerHint');
-
-      if (!voter) {
-        partnerHint.textContent = '';
-        titleEl.textContent = '請先在上方選擇你的名字開始評分';
-        container.innerHTML = '';
-        submitBtn.classList.add('hidden');
-        return;
-      }
-
-      const partner = getPartnerOf(voter);
-      partnerHint.textContent = partner
-        ? `系統已識別你的伴侶為「${partner}」，評分清單已自動排除你自己與 ${partner}。`
-        : `單身貴族模式：評分清單已自動排除你自己（可幫其他 12 位打分）。`;
-
-      const alreadyVoted = Boolean(roomGameState.votes && roomGameState.votes[voter]);
-      titleEl.textContent = alreadyVoted
-        ? `Hi ${voter}，你已完成投票（下方可修改並重新送出）`
-        : `Hi ${voter}，請幫其他人的禮物打星等（1～5 星）`;
-
-      const targets = DEFAULT_MEMBERS.filter(m => m !== voter && m !== partner);
-      container.innerHTML = targets.map(target => {
-        const currentScore = draftRatings[target] || 0;
-        const starsHtml = [1, 2, 3, 4, 5].map(num => `
-          <button type="button" class="star-btn ${currentScore === num ? 'selected' : ''}"
-            onclick="setStar('${escapeHtml(target)}', ${num})">${num}★</button>
-        `).join('');
-        return `
-          <div class="rate-row">
-            <span class="rate-target">${escapeHtml(target)}</span>
-            <div class="star-group">${starsHtml}</div>
-          </div>
-        `;
-      }).join('');
-
-      submitBtn.classList.remove('hidden');
-      submitBtn.textContent = alreadyVoted ? '更新我的評分' : '送出我的評分';
-    }
-
-    function pickRoom(roomIdx) {
-      if (!firebaseReady) return;
-      const voter = document.getElementById('currentVoterSelect').value;
-      if (!voter) return alert('請先在最上方選擇你的名字！');
-
-      const { units } = computeStandings();
-      const assignedPeople = new Set(Object.values(roomGameState.roomPicks || {}).flat());
-      const nextUnit = units.find(u => !u.members.every(m => assignedPeople.has(m)));
-
-      if (!nextUnit || !nextUnit.members.includes(voter)) {
-        return alert(`還沒輪到你喔！目前輪到「${nextUnit ? nextUnit.label : '無'}」選房。`);
-      }
-
-      const room = roomGameState.rooms[roomIdx];
-      const currentPicks = roomGameState.roomPicks || {};
-      const existingOccupants = Array.isArray(currentPicks[roomIdx]) ? [...currentPicks[roomIdx]] : [];
-
-      if (nextUnit.type === 'couple') {
-        if (room.type !== 'double' || existingOccupants.length > 0) {
-          return alert('情侶請選擇尚未入住的雙人房！');
-        }
-        db.ref(`xmas2026_room_game/roomPicks/${roomIdx}`).set(nextUnit.members)
-          .then(() => showToast(`${nextUnit.label} 已入住「${room.name}」！`));
-      } else {
-        if (existingOccupants.length >= room.maxCap) {
-          return alert(`「${room.name}」已達上限（${room.maxCap} 人），請選其他房間！`);
-        }
-        const updatedOccupants = [...existingOccupants, voter];
-        db.ref(`xmas2026_room_game/roomPicks/${roomIdx}`).set(updatedOccupants)
-          .then(() => showToast(`${voter} 已入住「${room.name}」！`));
-      }
-    }
-
-    function renderVoteAndRoomUI() {
-      const votes = roomGameState.votes || {};
-      const votedNames = Object.keys(votes);
-      document.getElementById('voteProgressText').textContent = `${votedNames.length} / ${DEFAULT_MEMBERS.length} 人已送出`;
-
-      document.getElementById('voterStatusPills').innerHTML = DEFAULT_MEMBERS.map(m => {
-        const done = votedNames.includes(m);
-        return `<span class="voter-pill ${done ? 'done' : ''}">${escapeHtml(m)} ${done ? '✓' : ''}</span>`;
-      }).join('');
-
-      const isRevealed = roomGameState.phase === 'revealed';
-      document.getElementById('votingPhaseBox').classList.toggle('hidden', isRevealed);
-      document.getElementById('revealedPhaseBox').classList.toggle('hidden', !isRevealed);
-
-      if (!isRevealed) {
-        renderRatingList();
-        return;
-      }
-
-      const { units, lowestIndividual } = computeStandings();
-      const picks = roomGameState.roomPicks || {};
-      const assignedPeople = new Set(Object.values(picks).flat());
-      const nextUnit = units.find(u => !u.members.every(m => assignedPeople.has(m)));
-      const currentUser = document.getElementById('currentVoterSelect').value;
-
-      document.getElementById('rankingListContainer').innerHTML = units.map((u, idx) => {
-        const isDone = u.members.every(m => assignedPeople.has(m));
-        const isCurrent = nextUnit && nextUnit.id === u.id;
-        return `
-          <div class="rank-item ${isCurrent ? 'active-turn' : ''} ${isDone ? 'picked' : ''}">
-            <div>
-              <span class="rank-badge">${idx + 1}</span>
-              <strong>${escapeHtml(u.label)}</strong>
-              <span style="font-size:12px; color:#666; margin-left:6px;">(${u.detail})</span>
-            </div>
-            <div style="text-align:right;">
-              <strong style="color:var(--primary); font-size:16px;">${u.avg.toFixed(2)} ★</strong><br/>
-              <span style="font-size:12px; color:${isDone ? '#2f855a' : (isCurrent ? '#c93b3b' : '#718096')}; font-weight:700;">
-                ${isDone ? '已選房 ✓' : (isCurrent ? '◀ 輪到此順位選房' : '等待中')}
-              </span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      if (lowestIndividual && lowestIndividual.voteCount > 0) {
-        document.getElementById('loserNotice').innerHTML =
-          `🍺 <strong>個人最低星等苦主：</strong>「${escapeHtml(lowestIndividual.name)}」（平均 ${lowestIndividual.avg.toFixed(2)} ★），負責今晚飲料／消夜跑腿或收拾桌面！`;
-      } else {
-        document.getElementById('loserNotice').classList.add('hidden');
-      }
-
-      document.getElementById('currentTurnBanner').textContent = nextUnit
-        ? `👉 目前輪到第 ${units.indexOf(nextUnit) + 1} 順位「${nextUnit.label}」挑選房間！`
-        : '🎉 全部 13 位房間已分配完畢！';
-
-      // 找出是否已經有單身開啟了「單身雙人房」（確保 4 對情侶永遠保有 4 間雙人房）
-      let singleDoubleRoomIdx = -1;
-      roomGameState.rooms.forEach((r, i) => {
-        const occ = picks[i] || [];
-        if (r.type === 'double' && occ.length > 0 && !getPartnerOf(occ[0])) {
-          singleDoubleRoomIdx = i;
-        }
-      });
-
-      const extraBedList = [];
-      let totalExtraBeds = 0;
-
-      document.getElementById('roomBoardContainer').innerHTML = roomGameState.rooms.map((room, idx) => {
-        const occ = Array.isArray(picks[idx]) ? picks[idx] : [];
-        const isCoupleLocked = room.type === 'double' && occ.length > 0 && Boolean(getPartnerOf(occ[0]));
-        const isFull = isCoupleLocked || occ.length >= room.maxCap;
-
-        // 計算本房加床數量
-        const extraBeds = occ.length > room.baseCap ? (occ.length - room.baseCap) : 0;
-        if (extraBeds > 0) {
-          totalExtraBeds += extraBeds;
-          extraBedList.push(`<strong>${escapeHtml(room.name)}</strong>：+${extraBeds} 張單人床（共 ${occ.length} 人）`);
-        }
-
-        let canPick = false;
-        let disabledLabel = '不可選';
-        if (isFull) {
-          disabledLabel = isCoupleLocked ? '已額滿（情侶入住）' : `已額滿（${occ.length}/${room.maxCap}人）`;
-        } else if (nextUnit) {
-          if (nextUnit.type === 'couple') {
-            if (room.type === 'double' && occ.length === 0) {
-              canPick = true;
-            } else {
-              disabledLabel = room.type === 'tatami' ? '和室保留給單身' : '已有房客入住';
-            }
-          } else {
-            if (room.type === 'tatami') {
-              canPick = occ.length < room.maxCap;
-            } else if (singleDoubleRoomIdx === -1 && occ.length === 0) {
-              canPick = true;
-            } else if (singleDoubleRoomIdx === idx && occ.length < room.maxCap) {
-              canPick = true;
-            } else {
-              disabledLabel = '保留給情侶';
-            }
-          }
-        }
-
-        const isMyTurn = nextUnit && currentUser && nextUnit.members.includes(currentUser);
-        const capText = isCoupleLocked
-          ? '情侶 2 人'
-          : (room.type === 'tatami' ? `和室 ${occ.length}/${room.maxCap}人` : `單身 ${occ.length}/${room.maxCap}人`);
-        const isNoExtra = room.maxCap <= room.baseCap && room.type === 'double';
-
-        return `
-          <div class="room-card ${isFull ? 'full' : ''} ${canPick ? 'available-pick' : ''}">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
-                <strong style="font-size:15px; line-height:1.35;">${escapeHtml(room.name)}</strong>
-                <span style="font-size:11px; font-weight:700; color:#4a5568; white-space:nowrap;">${capText}</span>
-              </div>
-              <div class="badge-row">
-                <span class="${room.isSuite ? 'tag-suite' : 'tag-shared'}">${escapeHtml(room.bath)}</span>
-                <span class="${isNoExtra ? 'tag-bed-no' : 'tag-bed-ok'}">${escapeHtml(room.extraNote)}</span>
-              </div>
-              <div style="font-size:14px; color:#2d3748; min-height:24px; margin-bottom:10px;">
-                ${occ.length > 0
-                  ? `入住：<strong>${occ.map(escapeHtml).join('、')}</strong>${extraBeds > 0 ? ` <span style="color:#b7791f; font-size:12px;">(+${extraBeds}床)</span>` : ''}`
-                  : '<span style="color:#a0aec0;">目前空房</span>'}
-              </div>
-            </div>
-            ${canPick
-              ? `<button class="btn-sm btn-success" style="width:100%;" ${!isMyTurn ? 'disabled' : ''} onclick="pickRoom(${idx})">
-                  ${isMyTurn
-                    ? (occ.length >= room.baseCap && occ.length > 0 ? '選擇入住（需加單人床）' : '選擇入住這間房')
-                    : `等待 ${escapeHtml(nextUnit.label)} 選擇`}
-                </button>`
-              : `<button class="btn-sm btn-peek" style="width:100%;" disabled>${disabledLabel}</button>`
-            }
-          </div>
-        `;
-      }).join('');
-
-      const summaryEl = document.getElementById('extraBedSummary');
-      if (extraBedList.length > 0) {
-        summaryEl.innerHTML = `🛏️ <strong>目前加床需求統計（共需加 ${totalExtraBeds} 張單人床）：</strong><br/>` + extraBedList.join(' ｜ ');
-      } else {
-        summaryEl.innerHTML = `🛏️ <strong>目前加床需求統計：</strong>尚無加床需求（雙人房 2 人以內不需加床；和室每入住 1 人計 1 張單人床）。`;
-      }
-    }
-
-    // =========================================================================
-    // 路由初始化
-    // =========================================================================
-    function routeView() {
-      const hash = window.location.hash;
-      const isSpecialHash = hash && (hash.startsWith('#r=') || hash.startsWith('#g='));
-      document.getElementById('mainNav').classList.toggle('hidden', isSpecialHash);
-
-      document.getElementById('hostView').classList.add('hidden');
-      document.getElementById('participantView').classList.add('hidden');
-      document.getElementById('groupParticipantView').classList.add('hidden');
-
-      if (hash && hash.startsWith('#r=')) {
-        switchMainTab('draw');
-        try {
-          activeDirectPayload = decodePayload(hash.slice(3));
-          document.getElementById('participantView').classList.remove('hidden');
-          document.getElementById('pEventTitle').textContent = activeDirectPayload.e || '聖誕交換禮物';
-          document.getElementById('pUserName').textContent = `Hi，${activeDirectPayload.u}`;
-          document.getElementById('pModeSub').textContent = activeDirectPayload.m === 'santa'
-            ? '人抽人秘密配對（已排除自己）'
-            : '專屬禮物編號抽籤';
-          document.getElementById('pResultBox').textContent = '？？？';
-          const btn = document.getElementById('revealBtn');
-          btn.disabled = false;
-          btn.textContent = '點擊揭曉我的抽籤結果';
-          return;
-        } catch (err) {
-          alert('專屬連結無效，請向主辦人重新索取。');
-        }
-      }
-
-      if (hash && hash.startsWith('#g=')) {
-        switchMainTab('draw');
-        try {
-          activeGroupPayload = decodePayload(hash.slice(3));
-          document.getElementById('groupParticipantView').classList.remove('hidden');
-          document.getElementById('gEventTitle').textContent = activeGroupPayload.e || '聖誕交換禮物';
-          document.getElementById('gUserSelect').innerHTML = activeGroupPayload.list.map((item, idx) =>
-            `<option value="${idx}">${escapeHtml(item.u)}</option>`
-          ).join('');
-          resetGroupResult();
-          return;
-        } catch (err) {
-          alert('群組抽籤連結無效，請向主辦人重新索取。');
-        }
-      }
-
-      document.getElementById('hostView').classList.remove('hidden');
-      const saved = localStorage.getItem(HOST_STORAGE_KEY);
-      if (saved) {
-        hostState = JSON.parse(saved);
-        renderHostLinks();
-      }
-    }
-
-    window.addEventListener('hashchange', routeView);
-    routeView();
-  </script>
-</body>
-</html>
+        let gifts = rawGifts.length === 0 ? names.map((_, idx) => `${idx + 1}號禮物`) : rawGifts; if (gifts.length !== names.length) return alert(`禮物數量（${gifts.length}）與參與人數
